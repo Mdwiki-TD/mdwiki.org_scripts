@@ -202,15 +202,15 @@ class AddRColumnWorker(BaseObjectsJobWorker[AddRColumnWorkerObject]):
 
         saved = self.page.edit_page(text=new_text, summary=summary, nocreate=True)
 
-        if saved.get("success"):
-            step.newrevid = saved.get("newrevid", 0)
+        if saved.success:
+            step.newrevid = saved.newrevid
             step.status = "completed"
             return True
 
         logger.error(f"Failed to save text for {self.page.title}")
 
-        error_code: str = saved.get("error", "")
-        details: str = saved.get("details", "")
+        error_code: str = saved.error or ""
+        details: str = saved.details or ""
         logger.warning(f"Error code: {error_code}, details: {details}")
         return False
 

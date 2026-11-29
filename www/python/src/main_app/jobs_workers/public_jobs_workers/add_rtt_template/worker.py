@@ -193,13 +193,13 @@ class AddRttTemplateWorker(BaseObjectsJobWorker[SharedworkerObject]):
             info.msg = str(e)
             return info
 
-        if result.get("success"):
+        if result.success:
             info.status = "updated"
-            info.newrevid = result.get("newrevid", 0)
+            info.newrevid = result.newrevid
             return info
 
         info.status = "failed"
-        info.msg = result.get("error", "Unknown error")
+        info.msg = result.error or "Unknown error"
         return info
 
     def update_status(self, info: UpdaterOutcome) -> None:

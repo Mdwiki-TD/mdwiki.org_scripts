@@ -12,6 +12,7 @@ from src.main_app.jobs_workers.public_jobs_workers.owidpopup_all.mapping import 
     TemplateRename,
     _norm_template_name,
 )
+from src.main_app.api_services.mwclient_page.mwclient_wraper import MwClientResult
 from src.main_app.jobs_workers.public_jobs_workers.owidpopup_all.worker import (
     OwidPopupAllWorker,
     replace_templates,
@@ -106,11 +107,11 @@ class TestReplaceTemplates:
 
 class TestOwidPopupAllWorker:
     def test_job_type(self):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user={}))
         assert worker.JOB_TYPE == "owidpopup_all"
 
     def test_result_type(self):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user={}))
         assert isinstance(worker.result, SharedworkerObject)
 
     @pytest.fixture
@@ -119,7 +120,7 @@ class TestOwidPopupAllWorker:
         return site
 
     def test_default_category(self, mock_site):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user={}))
         worker.site = mock_site
 
         with (
@@ -136,7 +137,7 @@ class TestOwidPopupAllWorker:
             )
 
     def test_custom_category(self, mock_site):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={"category": "Gadget:OWIDPopup"}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={"category": "Gadget:OWIDPopup"}, user={}))
         worker.site = mock_site
 
         with (
@@ -153,7 +154,7 @@ class TestOwidPopupAllWorker:
             )
 
     def test_process_page_missing(self, mock_site):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user={}))
         worker.site = mock_site
 
         mock_page = MagicMock()
@@ -170,7 +171,7 @@ class TestOwidPopupAllWorker:
             assert info.msg == "Page is missing"
 
     def test_process_page_empty(self, mock_site):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user={}))
         worker.site = mock_site
 
         mock_page = MagicMock()
@@ -188,7 +189,7 @@ class TestOwidPopupAllWorker:
             assert info.msg == "Page is empty"
 
     def test_process_page_no_changes(self, mock_site):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user={}))
         worker.site = mock_site
 
         mock_page = MagicMock()
@@ -206,13 +207,13 @@ class TestOwidPopupAllWorker:
             assert info.msg == "No changes"
 
     def test_process_page_success(self, mock_site):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user={}))
         worker.site = mock_site
 
         mock_page = MagicMock()
         mock_page.exists.return_value = True
         mock_page.get_text.return_value = "{{OWIDPopup | owid = grapher/test | title = Test}}"
-        mock_page.edit.return_value = {"success": True, "newrevid": 12345}
+        mock_page.edit.return_value = MwClientResult.load({"success": True, "newrevid": 12345})
 
         with patch(
             "src.main_app.jobs_workers.public_jobs_workers.owidpopup_all.worker.MwClientPage",
@@ -229,7 +230,7 @@ class TestOwidPopupAllWorker:
             )
 
     def test_process_page_edit_exception(self, mock_site):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user={}))
         worker.site = mock_site
 
         mock_page = MagicMock()
@@ -248,7 +249,7 @@ class TestOwidPopupAllWorker:
             assert "API write error" in info.msg
 
     def test_process_full_job_with_cancellation(self, mock_site):
-        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user=None))
+        worker = OwidPopupAllWorker(JobsRunner(job_id=1, args={}, user={}))
         worker.site = mock_site
 
         with (

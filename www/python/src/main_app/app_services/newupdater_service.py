@@ -84,8 +84,8 @@ class NewUpdaterService:
 
         if save:
             result = page.edit(new_text, summary)
-            if result.get("success"):
-                return UpdaterTextOutcome(status="saved", newrevid=result.get("newrevid", 0))
+            if result.success:
+                return UpdaterTextOutcome(status="saved", newrevid=result.newrevid)
 
         return UpdaterTextOutcome(
             status="changes",

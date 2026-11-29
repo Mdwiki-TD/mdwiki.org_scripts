@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
+from src.main_app.api_services.mwclient_page.mwclient_wraper import MwClientResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.public_jobs_workers.add_r_column.worker import (
     AddRColumnWorker,
@@ -64,7 +65,7 @@ class TestAddRColumnWorker:
         # Mock site.get for get_titles_redirects inside _newtext_step
         mock_site.get.return_value = {"query": {"redirects": []}}
 
-        mock_page_obj.edit_page.return_value = {"success": True, "newrevid": 123}
+        mock_page_obj.edit_page.return_value = MwClientResult(success=True, newrevid=123)
 
         result = worker.process()
 

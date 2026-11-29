@@ -142,7 +142,7 @@ class CreateRedirectsWorker(BaseObjectsJobWorker[CreateRedirectsWorkerObject]):
 
             result = r_page.create(redirect_text, summary)
 
-            if result.get("success"):
+            if result.success:
                 info.counts.created += 1
                 logger.info(f"Job {self.job_id}: created {r_title!r} -> {title!r}")
             else:

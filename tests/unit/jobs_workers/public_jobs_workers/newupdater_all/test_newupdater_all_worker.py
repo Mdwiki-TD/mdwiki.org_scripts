@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
+from src.main_app.api_services.mwclient_page.mwclient_wraper import MwClientResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.public_jobs_workers.newupdater_all.worker import NewUpdaterAllWorker
 
@@ -57,7 +58,7 @@ class TestNewUpdaterAllWorker:
             mock_page = MagicMock()
             mock_page.exists.return_value = True
             mock_page.get_text.return_value = "original text"
-            mock_page.edit.return_value = {"success": True, "newrevid": 123}
+            mock_page.edit.return_value = MwClientResult.load({"success": True, "newrevid": 123})
             mock_page_cls.return_value = mock_page
 
             mock_med_updater.return_value = "new text"

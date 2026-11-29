@@ -85,10 +85,10 @@ class FixRedOneService:
 
         if save:
             result = page.edit(new_text, summary)
-            if result.get("success"):
+            if result.success:
                 return UpdaterTextOutcome(
                     status="saved",
-                    newrevid=result.get("newrevid", 0),
+                    newrevid=result.newrevid,
                 )
 
         return UpdaterTextOutcome(

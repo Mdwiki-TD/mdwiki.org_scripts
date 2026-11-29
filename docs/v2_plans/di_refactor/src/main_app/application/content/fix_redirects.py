@@ -80,7 +80,7 @@ class FixRedirectsService:
 
         if save:
             result = page.edit(new_text, summary)
-            if result.get("success"):
+            if result.success:
                 return UpdaterTextOutcome(
                     status="saved",
                     newrevid=int(result.get("newrevid") or 0),
