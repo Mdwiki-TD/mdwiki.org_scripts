@@ -6,7 +6,7 @@ from datetime import datetime
 from sqlalchemy import ForeignKey, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
-from ...services.utils.decode_bytes import coerce_bytes
+from ...services.utils import coerce_bytes
 from ..db_base import Model, db
 from .base import TimestampMixin
 

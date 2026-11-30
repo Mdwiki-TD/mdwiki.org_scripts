@@ -1,9 +1,9 @@
 """
-Tests for services.utils.decode_bytes module.
+Tests for services.utils module.
 """
 
 import pytest
-from src.main_app.services.utils.decode_bytes import coerce_bytes
+from src.main_app.services.utils import coerce_bytes
 
 
 class TestCoerceBytes:
