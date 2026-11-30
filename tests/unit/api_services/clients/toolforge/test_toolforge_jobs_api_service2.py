@@ -1,3 +1,7 @@
+""" """
+
+from __future__ import annotations
+
 from unittest.mock import MagicMock
 
 import pytest
@@ -234,7 +238,7 @@ def test_unexpected_api_shape_is_a_flash_message_not_a_crash():
 
 
 def test_extract_messages_accepts_dataclasses_and_dicts():
-    from src.main_app.api_services.clients.toolforge.toolforge_jobs_types import (
+    from src.main_app.api_services.clients.toolforge.toolforge_api_types import (
         MessagesResponse,
         ResponseMessages,
     )
