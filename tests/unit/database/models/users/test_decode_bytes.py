@@ -1,9 +1,9 @@
 """
-Tests for services.utils module.
+Tests for coerce_bytes.
 """
 
 import pytest
-from src.main_app.services.utils import coerce_bytes
+from src.main_app.database.models.users import coerce_bytes
 
 
 class TestCoerceBytes:

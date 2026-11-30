@@ -8,11 +8,11 @@ from unittest.mock import MagicMock, patch
 import pytest
 from flask import Blueprint, Flask, g, session
 from mwoauth import AccessToken
-from src.main_app.services.auth.auth_exceptions import (
+from src.main_app.core.auth.auth_exceptions import (
     OAuthCallbackError,
     OAuthIdentityError,
 )
-from src.main_app.services.auth.flow import AuthFlowService
+from src.main_app.core.auth.flow import AuthFlowService
 
 
 @pytest.fixture
@@ -136,11 +136,11 @@ def test_init_with_explicit_dependencies(
 def test_init_with_defaults(mock_settings: SimpleNamespace) -> None:
     # Verify default wiring builds collaborators using settings values.
     with (
-        patch("src.main_app.services.auth.flow.get_settings", return_value=mock_settings),
-        patch("src.main_app.services.auth.flow.OAuthService") as mock_oauth_cls,
-        patch("src.main_app.services.auth.flow.TokenManager") as mock_tm_cls,
-        patch("src.main_app.services.auth.flow.UsersService") as mock_us_cls,
-        patch("src.main_app.services.auth.flow.SignedTokenService") as mock_ts_cls,
+        patch("src.main_app.core.auth.flow.get_settings", return_value=mock_settings),
+        patch("src.main_app.core.auth.flow.OAuthService") as mock_oauth_cls,
+        patch("src.main_app.core.auth.flow.TokenManager") as mock_tm_cls,
+        patch("src.main_app.core.auth.flow.UsersService") as mock_us_cls,
+        patch("src.main_app.core.auth.flow.SignedTokenService") as mock_ts_cls,
     ):
         svc = AuthFlowService()
 
@@ -175,7 +175,7 @@ def test_start_login_success(
     mocks: dict[str, MagicMock],
 ) -> None:
     with app.test_request_context("/"):
-        with patch("src.main_app.services.auth.flow.secrets.token_urlsafe", return_value="fixed-nonce"):
+        with patch("src.main_app.core.auth.flow.secrets.token_urlsafe", return_value="fixed-nonce"):
             result = service.start_login()
 
         assert result.success is True

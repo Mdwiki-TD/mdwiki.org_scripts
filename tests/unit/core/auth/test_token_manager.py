@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 from flask import Flask
+from src.main_app.core.auth.token_manager import TokenManager
 from src.main_app.database.services import AdminService, UsersService, UserTokenService
-from src.main_app.services.auth.token_manager import TokenManager
 
 
 @pytest.mark.usefixtures("mock_app")
@@ -88,7 +88,7 @@ class TestUserService:
             raise Exception("DB Error")
 
         monkeypatch.setattr(
-            "src.main_app.services.auth.token_manager.UserTokenService.upsert_user_token",
+            "src.main_app.core.auth.token_manager.UserTokenService.upsert_user_token",
             raise_error,
         )
         assert self.service.save_token(user_id, "k", "s") is None
@@ -101,7 +101,7 @@ class TestUserService:
             raise Exception("Token Error")
 
         monkeypatch.setattr(
-            "src.main_app.services.auth.token_manager.UserTokenService.upsert_by",
+            "src.main_app.core.auth.token_manager.UserTokenService.upsert_by",
             raise_error,
         )
         self.service.save_token(user_id, "k", "s")
@@ -140,7 +140,7 @@ class TestUserService:
             raise Exception("Load error")
 
         monkeypatch.setattr(
-            "src.main_app.services.auth.token_manager.UserTokenService.get_authenticated_user_context",
+            "src.main_app.core.auth.token_manager.UserTokenService.get_authenticated_user_context",
             raise_error,
         )
         assert self.service.get_authenticated_user(123) is None

@@ -14,7 +14,7 @@ from ....api_services.wiki_clients import WikiSiteClient
 from ....app_services.fixref_shared import FixRedirectWorker, RunState
 from ....app_services.shared_classes import UpdaterTextOutcome
 from ....config import Settings, get_settings
-from ....services.auth import CurrentUser
+from ....core.auth import CurrentUser
 
 logger = logging.getLogger(__name__)
 
