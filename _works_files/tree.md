@@ -465,7 +465,7 @@ src/
 │   │
 │   ├── admins/
 │   │   │
-│   │   ├── tf_jobs/
+│   │   ├── toolforge_jobs/
 │   │   │   ├── _job_actions.html
 │   │   │   ├── index.html
 │   │   │   ├── job_details.html
