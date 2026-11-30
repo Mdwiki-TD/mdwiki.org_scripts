@@ -1,6 +1,13 @@
 # sed -i 's/\r$//' ~/shs/*.sh && chmod +x ~/shs/*.sh
 # sed -i 's/\r$//' ~/jobs/*.sh && chmod +x ~/jobs/*.sh
 
+# toolforge-jobs run med --image python3.13 --command "~/REPOS_2026/py-popularpages/med.sh"
+- name: med
+  command: "~/REPOS_2026/py-popularpages/med.sh"
+  schedule: "@monthly"
+  image: python3.13
+  emails: none
+
 # ===== Weekly jobs =====
 
 - name: purge-error-logs

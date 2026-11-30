@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
+from src.main_app.api_services.mwclient_page.mwclient_wraper import MwClientResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.public_jobs_workers.find_and_replace.worker import (
     FindAndReplaceWorker,
@@ -35,7 +36,7 @@ class TestFindAndReplaceWorker:
         mock_page.exists.return_value = True
         mock_page.get_text.return_value = "This is a findme text."
 
-        mock_page.edit.return_value = {"success": True, "newrevid": 789}
+        mock_page.edit.return_value = MwClientResult.load({"success": True, "newrevid": 789})
 
         result = worker.process()
 

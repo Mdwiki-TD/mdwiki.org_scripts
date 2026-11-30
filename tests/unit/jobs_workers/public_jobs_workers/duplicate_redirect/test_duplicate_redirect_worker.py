@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
+from src.main_app.api_services.mwclient_page.mwclient_wraper import MwClientResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.public_jobs_workers.duplicate_redirect.worker import (
     DuplicateRedirectWorker,
@@ -66,7 +67,7 @@ class TestDuplicateRedirectWorker:
         mock_page.get_text.return_value = "#REDIRECT [[B]]"
 
         mock_replace.return_value = "#REDIRECT [[C]]"
-        mock_page.edit.return_value = {"success": True, "newrevid": 456}
+        mock_page.edit.return_value = MwClientResult.load({"success": True, "newrevid": 456})
 
         result = worker.process()
 

@@ -109,7 +109,7 @@ class MedicineArticlesWorker(BaseObjectsJobWorker[MedicineArticlesWorkerObject])
         try:
             result = page.edit(text, "update")
             info.status = "updated"
-            info.newrevid = result.get("newrevid", 0)
+            info.newrevid = result.newrevid
 
         except Exception as e:
             self.handle_error(e, "saving page to wiki")

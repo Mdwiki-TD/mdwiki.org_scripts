@@ -172,13 +172,13 @@ class DuplicateRedirectWorker(BaseObjectsJobWorker[SharedworkerObject]):
             info.msg = str(exc)
             return info
 
-        if result.get("success"):
+        if result.success:
             info.status = "updated"
-            info.newrevid = result.get("newrevid", 0)
+            info.newrevid = result.newrevid
             return info
 
         info.status = "failed"
-        info.msg = result.get("error", "Unknown error")
+        info.msg = result.error or "Unknown error"
         return info
 
     def _make_new_text(self, text: str, redirect_to: str, final_target: str) -> tuple[str, str]:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
+from src.main_app.api_services.mwclient_page.mwclient_wraper import MwClientResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.public_jobs_workers.create_redirects.worker import (
     CreateRedirectsWorker,
@@ -49,7 +50,7 @@ class TestCreateRedirectsWorker:
         # Mock redirect page creation
         mock_redirect_page = MagicMock()
         mock_mw_client_page.side_effect = lambda t, s: mock_target_page if t == "Aspirin" else mock_redirect_page
-        mock_redirect_page.create.return_value = {"success": True}
+        mock_redirect_page.create.return_value = MwClientResult(success=True)
 
         result = worker.process()
 

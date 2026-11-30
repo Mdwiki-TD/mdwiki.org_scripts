@@ -129,9 +129,9 @@ class ImportHistoryWorker(BaseObjectsJobWorker[ImportHistoryWorkerObject]):
             info.msg = f"Failed to save original body: {e}"
             return info
 
-        if saved.get("success"):
+        if saved.success:
             info.status = "imported"
-            info.newrevid = saved.get("newrevid", 0)
+            info.newrevid = saved.newrevid
             return info
 
         # if self.site is None: raise ValueError("site is None")
@@ -150,15 +150,15 @@ class ImportHistoryWorker(BaseObjectsJobWorker[ImportHistoryWorkerObject]):
             summary="Returns the article text after importing the history",
         )
 
-        if fallback_result.get("success"):
+        if fallback_result.success:
             info.status = "imported_fallback"
-            info.newrevid = fallback_result.get("newrevid", 0)
+            info.newrevid = fallback_result.newrevid
             return info
 
         logger.warning(f"Job {self.job_id}: fallback save failed too for {fallback_title}")
 
         info.status = "failed"
-        info.msg = fallback_result.get("error", "Unknown error")
+        info.msg = fallback_result.error or "Unknown error"
         return info
 
     def update_status(self, info: ImportUpdaterOutcome) -> None:
