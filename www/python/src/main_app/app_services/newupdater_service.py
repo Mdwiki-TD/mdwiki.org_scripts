@@ -15,7 +15,7 @@ import logging
 
 from ..api_services import MwClientPage, WikiSiteClient
 from ..config import Settings, get_settings
-from ..services.auth.current_user import CurrentUser
+from ..core.auth.current_user import CurrentUser
 from .named_param import NamedParamEditor
 from .new_updater import med_updater_one
 from .shared_classes import UpdaterTextOutcome

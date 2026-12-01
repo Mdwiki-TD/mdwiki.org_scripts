@@ -22,7 +22,7 @@ class TestNewupdaterRoute:
         with test_client.session_transaction() as session:
             session["username"] = "TestUser"
 
-        from src.main_app.services.auth.current_user import CurrentUser
+        from src.main_app.core.auth.current_user import CurrentUser
 
         monkeypatch.setattr(
             "src.main_app.decorators.auth_decorators.CurrentUserResolver.get_current_user",
