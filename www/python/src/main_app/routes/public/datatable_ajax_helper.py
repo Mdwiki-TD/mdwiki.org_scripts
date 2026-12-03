@@ -77,9 +77,10 @@ class DataTableAjaxHelper:
         start = max(_to_int(raw, "start", 0), 0)
         length = _to_int(raw, "length", 100)
         search_value = _get_str(raw, "search[value]")
-
-        order_name = str(raw.get("order[0][name]") or "").strip()
         order_desc = _get_str(raw, "order[0][dir]", "desc") != "asc"
+
+        # Order name must not be lowercased, because it's a column name.
+        order_name = str(raw.get("order[0][name]") or "").strip()
 
         # --- search/filter ---
         filtered = list_data
