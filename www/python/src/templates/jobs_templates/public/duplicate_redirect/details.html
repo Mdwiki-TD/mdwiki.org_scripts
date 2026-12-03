@@ -89,6 +89,7 @@
             },
             {
                 data: null,
+                name: 'from_title',
                 title: 'From Title',
                 render: function (data, type, row) {
                     let title = data?.from_title || data?.title;
@@ -97,6 +98,7 @@
             },
             {
                 data: null,
+                name: 'redirect_to',
                 title: 'Redirect to',
                 render: function (data, type, row) {
                     return renderWikiLink(WIKIDOMAIN, data?.redirect_to);
@@ -104,6 +106,7 @@
             },
             {
                 data: null,
+                name: 'final_target',
                 title: 'Final target',
                 render: function (data, type, row) {
                     let final_target = data?.final_target || data?.to_title;
@@ -112,6 +115,7 @@
             },
             {
                 data: null,
+                name: 'status',
                 title: 'Status',
                 orderable: false,
                 // @ts-ignore
@@ -122,6 +126,7 @@
             },
             {
                 data: null,
+                name: 'newrevid',
                 title: 'Diff',
                 orderable: false,
                 // @ts-ignore
@@ -132,6 +137,7 @@
             },
             {
                 data: null,
+                name: 'msg',
                 title: 'Message',
                 orderable: false,
                 // @ts-ignore
