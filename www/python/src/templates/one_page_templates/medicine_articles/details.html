@@ -53,7 +53,7 @@
                     <tr>
                         <td>{{ loop.index }}</td>
                         <td>{{ item.lang }}</td>
-                        <td data-order="{{ item.count }}">{{ "{:,}".format(item.count) }}</td>
+                        <td data-order="{{ item.count }}">{{ item.count | commas }}</td>
                         <td>{{ item.status }}</td>
                     </tr>
                     {% endfor %}
