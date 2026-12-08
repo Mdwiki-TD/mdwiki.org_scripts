@@ -7,8 +7,7 @@ Used in both admin and public blueprints.
 from __future__ import annotations
 
 from .category_members_api import CategoryMembersService
-from .commons_client import (
-    CommonsSession,
+from .objects import (
     GetWithRetryData,
 )
 from .http_client import ApiRequestError, HttpClient
@@ -20,7 +19,6 @@ __all__ = [
     "CategoryMembersService",
     "ApiRequestError",
     "GetWithRetryData",
-    "CommonsSession",
     "ToolforgeApiService",
     "ToolforgeJobsService",
 ]
