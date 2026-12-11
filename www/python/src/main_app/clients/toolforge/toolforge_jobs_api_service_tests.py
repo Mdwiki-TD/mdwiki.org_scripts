@@ -11,7 +11,7 @@ from urllib.parse import quote
 import requests
 from dacite import DaciteError
 
-from ..http_client import HttpClient
+from ..http_client.http_client import HttpClient
 from .toolforge_api_jobs_types import (
     JobListResponse,
     JobResponse,
