@@ -6,7 +6,7 @@ import logging
 
 import requests
 
-from .clients.http_client import HttpClient
+from ..clients.http_client import HttpClient
 
 logger = logging.getLogger(__name__)
 
