@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services import CategoryMembersService, MwClientPage
+from ....clients.api_services import CategoryMembersService, MwClientPage
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import SharedworkerObject, UpdaterOutcome
 from .text_changer import fix_it

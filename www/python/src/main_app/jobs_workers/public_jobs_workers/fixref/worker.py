@@ -10,8 +10,8 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
-from ....api_services import CategoryMembersService, MwClientPage
 from ....app_services.fixref_shared.fixref_text_new import FixRefTextService
+from ....clients.api_services import CategoryMembersService, MwClientPage
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import SharedworkerObject, UpdaterOutcome
 

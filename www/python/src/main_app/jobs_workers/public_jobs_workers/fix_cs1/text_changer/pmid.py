@@ -8,7 +8,7 @@ python pwb.py pub type:PMC id:29083719
 
 import logging
 
-from .....api_services.clients.http_client import HttpClient
+from .....clients.http_client import HttpClient
 
 logger = logging.getLogger(__name__)
 

@@ -10,7 +10,7 @@ import logging
 
 import wikitextparser as wtp
 
-from ...api_services.query_api import MediaWikiQueryService
+from ...clients.api_services.query_api import MediaWikiQueryService
 from ..replace_wikilink import WikilinkReplacer
 from .objects import RunState
 

@@ -10,7 +10,7 @@ import logging
 
 import wikitextparser as wtp
 
-from ....api_services import CategoryMembersService, MediaWikiQueryService, MwClientPage
+from ....clients.api_services import CategoryMembersService, MediaWikiQueryService, MwClientPage
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import SharedworkerObject, UpdaterOutcome
 

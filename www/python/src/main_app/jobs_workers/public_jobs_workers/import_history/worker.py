@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services import MediaWikiQueryService, MwClientPage
+from ....clients.api_services import MediaWikiQueryService, MwClientPage
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from .objects import ImportHistoryWorkerObject, ImportUpdaterOutcome
 

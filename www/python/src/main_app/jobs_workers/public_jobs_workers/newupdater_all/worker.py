@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services import CategoryMembersService, MwClientPage
 from ....app_services.named_param import NamedParamEditor
 from ....app_services.new_updater import med_updater_one
+from ....clients.api_services import CategoryMembersService, MwClientPage
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import SharedworkerObject, UpdaterOutcome
 

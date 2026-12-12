@@ -12,7 +12,7 @@ import logging
 import re
 from urllib.parse import quote
 
-from ...api_services.citation_api import CitationApi
+from ...clients.api_services.citation_api import CitationApi
 
 logger = logging.getLogger(__name__)
 
