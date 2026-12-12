@@ -10,7 +10,7 @@ import logging
 
 import wikitextparser as wtp
 
-from ....api_services import CategoryMembersService, MwClientPage
+from ....clients.api_services import CategoryMembersService, MwClientPage
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import SharedworkerObject, UpdaterOutcome
 from .mapping import OWID_POPUP_RENAME, TemplateRename, _norm_template_name

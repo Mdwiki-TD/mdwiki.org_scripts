@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from src.main_app.api_services.mwclient_page.mwclient_wraper import MwClientResult
+from src.main_app.clients.api_services.mwclient_page.mwclient_wraper import MwClientResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs_workers.public_jobs_workers.newupdater_all.worker import NewUpdaterAllWorker
 

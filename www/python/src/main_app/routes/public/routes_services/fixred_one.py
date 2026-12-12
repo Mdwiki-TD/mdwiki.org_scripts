@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services import MediaWikiQueryService, MwClientPage
-from ....api_services.wiki_clients import WikiSiteClient
 from ....app_services.fixref_shared import FixRedirectWorker, RunState
 from ....app_services.shared_classes import UpdaterTextOutcome
+from ....clients.api_services import MediaWikiQueryService, MwClientPage
+from ....clients.api_services.wiki_clients import WikiSiteClient
 from ....config import Settings, get_settings
 from ....core.auth import CurrentUser
 

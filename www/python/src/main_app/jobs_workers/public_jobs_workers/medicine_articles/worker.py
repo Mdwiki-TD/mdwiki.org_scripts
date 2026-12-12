@@ -12,8 +12,8 @@ from __future__ import annotations
 import datetime
 import logging
 
-from ....api_services.mwclient_page import MwClientPage
-from ....api_services.wikidb.analytics import WikiReplicaDB
+from ....clients.api_services.mwclient_page import MwClientPage
+from ....clients.api_services.wikidb.analytics import WikiReplicaDB
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import UpdaterOutcome
 from .objects import LangCount, MedicineArticlesWorkerObject

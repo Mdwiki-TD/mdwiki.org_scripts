@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-from src.main_app.api_services.mwclient_page.mwclient_wraper import MwClientResult
+from src.main_app.clients.api_services.mwclient_page.mwclient_wraper import MwClientResult
 from src.main_app.jobs.objects import JobsRunner
 from src.main_app.jobs.shared_objects import SharedworkerObject, UpdaterOutcome
 from src.main_app.jobs_workers.public_jobs_workers.owidpopup_all.mapping import (

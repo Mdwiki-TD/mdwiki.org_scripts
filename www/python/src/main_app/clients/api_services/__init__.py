@@ -1,6 +1,6 @@
 """"""
 
-from ..clients import (
+from .. import (
     CategoryMembersService,
 )
 from .mwclient_page import MwClientPage

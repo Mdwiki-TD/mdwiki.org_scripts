@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
-from ....api_services import MwClientPage
+from ....clients.api_services import MwClientPage
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import UpdaterOutcome
 from .objects import FindAndReplaceWorkerObject

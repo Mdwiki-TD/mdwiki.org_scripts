@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services import MwClientPage
 from ....app_services.fixref_shared.fixred_worker import FixRedirectWorker
 from ....app_services.fixref_shared.objects import RunState
+from ....clients.api_services import MwClientPage
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import SharedworkerObject, UpdaterOutcome
 

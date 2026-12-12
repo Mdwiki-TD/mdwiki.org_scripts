@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services import MwClientPage
+from ....clients.api_services import MwClientPage
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import SharedworkerObject, UpdaterOutcome
 from .removers import ArchiveTodayRemover, Cs2ArchiveTodayRemover

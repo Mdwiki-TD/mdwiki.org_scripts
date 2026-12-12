@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import logging
 
-from ....api_services import MediaWikiQueryService, MwClientPage
-from ....api_services.enwiki_api import EnwikiApi
+from ....clients.api_services import MediaWikiQueryService, MwClientPage
+from ....clients.api_services.enwiki_api import EnwikiApi
 from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
 from .objects import CreateRedirectsWorkerObject, OneTitleInfo
 

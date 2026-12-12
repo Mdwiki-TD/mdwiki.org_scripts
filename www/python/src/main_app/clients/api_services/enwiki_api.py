@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from ..clients.http_client import HttpClient
+from ..http_client import HttpClient
 
 logger = logging.getLogger(__name__)
 

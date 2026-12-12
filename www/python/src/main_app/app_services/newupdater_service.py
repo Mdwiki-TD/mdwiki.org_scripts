@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 
-from ..api_services import MwClientPage, WikiSiteClient
+from ..clients.api_services import MwClientPage, WikiSiteClient
 from ..config import Settings, get_settings
 from ..core.auth.current_user import CurrentUser
 from .named_param import NamedParamEditor
