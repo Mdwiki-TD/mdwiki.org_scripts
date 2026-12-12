@@ -7,10 +7,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-
+from ...db_base import db_session
 from ...models import SettingRecord
 from ..crud_service import SESSION_VAR, CRUDService
-from ...db_base import db_session
 
 logger = logging.getLogger(__name__)
 

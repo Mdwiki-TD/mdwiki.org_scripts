@@ -10,10 +10,11 @@ from datetime import datetime
 from sqlalchemy import exists
 from sqlalchemy.orm import contains_eager, joinedload
 
+from ...db_base import db_session
 from ...models import AdminUserRecord, UserRecord, UserTokenRecord
 from ..crud_service import SESSION_VAR, CRUDService
 from ..utils import retry_on_db_disconnect
-from ...db_base import db_session
+
 logger = logging.getLogger(__name__)
 
 

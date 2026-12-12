@@ -12,6 +12,7 @@ from .users.user_token_service import UserTokenService
 from .users.users_service import UsersService
 
 __all__ = [
+    "SESSION_VAR",
     "JobStats",
     "AdminService",
     "UserJobsStats",
