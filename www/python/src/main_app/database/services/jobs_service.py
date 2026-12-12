@@ -7,13 +7,13 @@ from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 from ..db_base import db
 from ..exceptions import DuplicateRecordError
 from ..models import JobRecord
-from .crud_service import CRUDService
+from .crud_service import SESSION_VAR, CRUDService
 from .utils import retry_on_db_disconnect
+from ..db_base import db_session
 
 logger = logging.getLogger(__name__)
 
@@ -69,8 +69,8 @@ class JobsService(CRUDService[JobRecord]):
     # active slot is considered stale and its slot is released by recovery.
     STALE_SLOT_GRACE_SECONDS = 300
 
-    def __init__(self, session: Session | None = None) -> None:
-        super().__init__(session=session or db.session)
+    def __init__(self, session: SESSION_VAR | None = None) -> None:
+        super().__init__(session=session or db_session)
 
     def is_job_cancelled_old(self, job_id: int) -> bool:
         """
