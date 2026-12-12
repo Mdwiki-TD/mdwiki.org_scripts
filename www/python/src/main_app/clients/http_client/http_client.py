@@ -239,7 +239,7 @@ class HttpClient(HttpHelper):
         result["output"] = response.text
         return result
 
-    def get_url_json(self, url: str) -> dict | None:
+    def get_url_json(self, url: str, **kwargs: Any) -> dict | None:
         """Fetch URL content and parse as JSON.
 
         Args:
@@ -250,7 +250,7 @@ class HttpClient(HttpHelper):
             Parsed JSON as dictionary, None on error
         """
         try:
-            response = self.get(url)
+            response = self.get(url, **kwargs)
             response.raise_for_status()
             return response.json()
         except (json.JSONDecodeError, ValueError) as e:
@@ -405,7 +405,6 @@ class HttpClient(HttpHelper):
                         return res_json
                     except (json.JSONDecodeError, ValueError) as json_err:
                         raise ApiRequestError(f"Corrupt JSON response from {url}: {json_err}") from json_err
-
                 elif response.status_code in (429, 500, 502, 503, 504):
                     logger.warning(
                         "HTTP %s from %s (attempt %d/%d)",
