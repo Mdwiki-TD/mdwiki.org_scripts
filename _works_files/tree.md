@@ -335,7 +335,7 @@ src/
 │   │   │   │   ├── __init__.py
 │   │   │   │   ├── auth_route.py
 │   │   │   │   ├── fixred.py
-│   │   │   │   ├── main_route.py
+│   │   │   │   ├── main_view.py
 │   │   │   │   └── profile_view.py
 │   │   │   │
 │   │   │   ├── __init__.py

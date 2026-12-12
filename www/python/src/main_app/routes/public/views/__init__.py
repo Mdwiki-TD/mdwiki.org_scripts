@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from .auth_route import AuthView
 from .fixred import FixRedView
-from .main_route import MainView
+from .main_view import MainView
 from .profile_view import ProfileView
 
 __all__ = [
