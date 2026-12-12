@@ -68,8 +68,8 @@ class ToolforgeBackend(JobBackend):
             "retry": 0,
             "emails": "none",
             "filelog": True,
-            "filelog_stdout": f"{tfj_jobs_path}/{name}.out",
-            "filelog_stderr": f"{tfj_jobs_path}/{name}.err",
+            "filelog_stdout": tfj_jobs_path / f"{name}.out",
+            "filelog_stderr": tfj_jobs_path / f"{name}.err",
         }
 
         try:
