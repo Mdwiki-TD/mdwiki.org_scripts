@@ -1,3 +1,5 @@
+# pyright: reportAttributeAccessIssue=false
+# pyright: reportArgumentType=false
 """Wire-level tests for HttpClient using the ``responses`` library.
 
 Unlike ``test_http_client.py`` (which mocks ``requests.request`` and only
