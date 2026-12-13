@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import logging
 
-from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
+from ....database import SESSION_VAR
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import SharedworkerObject
 
 logger = logging.getLogger(__name__)
@@ -22,8 +23,9 @@ class AddUnlinkedWikibaseWorker(BaseObjectsJobWorker[SharedworkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
 
     def create_result(self) -> SharedworkerObject:
         """Create and return the specific result object instance."""

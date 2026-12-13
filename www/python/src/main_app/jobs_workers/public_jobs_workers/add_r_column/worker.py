@@ -15,7 +15,8 @@ from mwclient.client import Site
 from mwclient.page import Page
 
 from ....clients.api_services import MediaWikiQueryService, MwClientPage
-from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
+from ....database import SESSION_VAR
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .add_rtt import count_r_rows, inject_r_column_into_tables
 from .objects import AddRColumnWorkerObject
 from .utils import fix_title
@@ -57,10 +58,11 @@ class AddRColumnWorker(BaseObjectsJobWorker[AddRColumnWorkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
     ) -> None:
         self.page: MwClientPage | None = None
 
-        super().__init__(data)
+        super().__init__(data, session=session)
 
     def create_result(self) -> AddRColumnWorkerObject:
         """Create and return the specific result object instance."""
