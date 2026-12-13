@@ -5,8 +5,6 @@ Two entry points, one creation path and one execution path:
 
 * ``start`` / ``submit_form``: web/front-end. Create the record, then hand it to a backend
   (thread or Toolforge pod) which runs it independently through ``JobExecutor``.
-* ``run_now``: background/CLI jobs (e.g. ``collect_templates_data``). Create the record and run it
-  inline in the current process, with no backend and no user token.
 """
 
 from __future__ import annotations
