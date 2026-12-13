@@ -52,9 +52,9 @@ init_di(app, container)
 ```python
 class AuthUsersNewService:
     def __init__(self) -> None:
-        self.users_service = UsersService()
-        self.user_token_service = UserTokenService()
-        self.admin_service = AdminService()
+        self.users_service = UsersDbService()
+        self.user_token_service = UserTokenDbService()
+        self.admin_service = AdminDbService()
 ```
 
 **After**
@@ -62,13 +62,13 @@ class AuthUsersNewService:
 class AuthUsersNewService:
     def __init__(
         self,
-        users_service: UsersService | None = None,
-        user_token_service: UserTokenService | None = None,
-        admin_service: AdminService | None = None,
+        users_service: UsersDbService | None = None,
+        user_token_service: UserTokenDbService | None = None,
+        admin_service: AdminDbService | None = None,
     ) -> None:
-        self.users_service = users_service or UsersService()
-        self.user_token_service = user_token_service or UserTokenService()
-        self.admin_service = admin_service or AdminService()
+        self.users_service = users_service or UsersDbService()
+        self.user_token_service = user_token_service or UserTokenDbService()
+        self.admin_service = admin_service or AdminDbService()
 ```
 
 The `or Xxx()` fallbacks keep existing call sites working during migration.
@@ -77,7 +77,7 @@ Remove them once every construction goes through the container.
 ### 4. Register factories in `providers.py`
 
 Already done for:
-- `UsersService`, `UserTokenService`, `AdminService`, `JobsService`, `SettingsService`
+- `UsersDbService`, `UserTokenDbService`, `AdminDbService`, `JobsDbService`, `SettingsDbService`
 - `AuthUsersNewService` (depends on the three above)
 
 Add content services once the application layer is in place (see commented example in `create_app_snippet.py`).
@@ -89,7 +89,7 @@ Add content services once the application layer is in place (see commented examp
 | Route handlers / admin classes | Prefer `resolve(Service)` or inject into the route class constructor |
 | Workers | Receive services via constructor from the job runner |
 | Static façades (`AuthUserService`) | Delegate to the container (already shown) |
-| Tests | `container.override(UsersService, FakeUsersService())` |
+| Tests | `container.override(UsersDbService, FakeUsersService())` |
 
 ### 6. Tests
 
@@ -103,7 +103,7 @@ For service tests:
 
 ```python
 def test_auth_users(container):
-    container.override(UsersService, FakeUsersService())
+    container.override(UsersDbService, FakeUsersService())
     svc = container.resolve(AuthUsersNewService)
     ...
 ```
@@ -120,7 +120,7 @@ def test_auth_users(container):
 
 ## Next recommended steps
 
-1. Apply the same constructor-injection pattern to `JobsService`, `SettingsService`, and admin route classes.
+1. Apply the same constructor-injection pattern to `JobsDbService`, `SettingsDbService`, and admin route classes.
 2. Finish extracting `domain/wikitext` and register `FixRedirectsService` / `MedicalUpdaterService`.
 3. Remove the zero-arg fallbacks and the static `AuthUserService` façade.
 4. Consider request-scoped services later if needed (the teardown hook is already prepared).

@@ -38,12 +38,12 @@ These modules are already well-structured as classes and need no changes:
 | `services/core/crypto.py` | `CryptoService` class |
 | `services/core/cookies/signing.py` | `SignedTokenService` class |
 | `database/services/crud_service.py` | `CRUDService` generic class |
-| `database/services/jobs_service.py` | `JobsService` class |
-| `database/services/error_log_service.py` | `ErrorLogService` class |
-| `database/services/users/users_service.py` | `UsersService` class |
-| `database/services/users/user_token_service.py` | `UserTokenService` class |
-| `database/services/users/admin_service.py` | `AdminService` class |
-| `database/services/settings_service.py` | `SettingsService` class (minor: 2 standalone helpers) |
+| `database/services/jobs_service.py` | `JobsDbService` class |
+| `database/services/error_log_service.py` | `ErrorLogDbService` class |
+| `database/services/users/users_service.py` | `UsersDbService` class |
+| `database/services/users/user_token_service.py` | `UserTokenDbService` class |
+| `database/services/users/admin_service.py` | `AdminDbService` class |
+| `database/services/settings_service.py` | `SettingsDbService` class (minor: 2 standalone helpers) |
 | `templates_markups/navbar/nav_bar.py` | `NavigationBar` class |
 | `templates_markups/sidebar/sidebar.py` | `Sidebar` class |
 | `admin/routes_services/toolforge_jobs_service.py` | `JobsPageService` class |
@@ -245,7 +245,7 @@ These are small, isolated utilities. Per the skill guidance ("keep it simple"), 
 | `utils/verify.py` | `verify_required_fields` | Keep as function (single pure function, no benefit from class) |
 | `services/utils/decode_bytes.py` | `coerce_bytes` | Keep as function (single pure function) |
 | `services/core/jinja_filters.py` | `get_status_class`, `short_url`, `check_active_route`, `commas_filter`, `to_json_filter`, `is_job_running` | Group into `JinjaFilters` class (already partially done with `FormatTimestamps`); keep `filters` dict |
-| `database/services/settings_service.py` | `_serialize_value`, `format_values` | Move into `SettingsService` as static/class methods |
+| `database/services/settings_service.py` | `_serialize_value`, `format_values` | Move into `SettingsDbService` as static/class methods |
 | `logger_config.py` | `prepare_log_file`, `setup_file_handler`, `setup_logging`, `get_log_dir`, `configure_logging` | Group into `LoggingConfigurator` class |
 | `error_pages.py` | `safe_headers`, `safe_query`, `client_ip`, `log_error`, `wants_json`, `respond` | Group into `ErrorHandler` class |
 | `api_services/clients/wikisite_client.py` | `coerce_encrypted` | Keep as module-level helper (used by `WikiSiteClient`) |
@@ -303,7 +303,7 @@ The groups have dependencies. The recommended execution order is:
 | 10 | `io/jobs_files_service.py` | 6 functions → `JobFilesService` class + legacy wrappers |
 | 11 | `io/__init__.py` | Update re-exports to include new class |
 | 12 | `services/core/jinja_filters.py` | Group standalone functions into `JinjaFilters` class |
-| 13 | `database/services/settings_service.py` | Move `_serialize_value` and `format_values` into `SettingsService` |
+| 13 | `database/services/settings_service.py` | Move `_serialize_value` and `format_values` into `SettingsDbService` |
 | 14 | `logger_config.py` | Group into `LoggingConfigurator` class + legacy wrappers |
 | 15 | `error_pages.py` | Group helper functions into `ErrorHandler` class |
 
