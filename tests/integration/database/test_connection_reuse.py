@@ -1,6 +1,5 @@
 from src.main_app import AppFactory
 from src.main_app.config import TestingConfig
-from src.main_app.database import db as _db
 
 
 class FakeCursor:
@@ -51,10 +50,6 @@ class FakeConnection:
 def test_sequential_requests_use_cached_connections(monkeypatch):
     app = AppFactory.create(TestingConfig)
     app.config.update(TESTING=True)
-
-    with app.app_context():
-        real_tables = [t for t in _db.metadata.tables.values() if not t.info.get("is_view")]
-        _db.metadata.create_all(_db.engine, tables=real_tables)
 
     client = app.test_client()
 
