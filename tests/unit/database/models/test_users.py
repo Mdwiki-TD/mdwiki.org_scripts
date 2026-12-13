@@ -1,5 +1,5 @@
 """
-Unit tests for src/main_app/sqlite_db/models/users.py module.
+Unit tests for src/main_app/database/models/users.py module.
 
 Classes to test: UserRecord, AdminUserRecord, UserTokenRecord
 """
@@ -16,11 +16,11 @@ from src.main_app.database.models.users import (
 class TestUserRecord:
     """Tests for UserRecord dataclass."""
 
-    def test_users_record(self, sqlite_db) -> None:
+    def test_users_record(self, sqlite_db_session) -> None:
 
         user = UserRecord(user_id=42, username="model_test_user")
-        sqlite_db.session.add(user)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(user)
+        sqlite_db_session.commit()
 
         assert user.user_id == 42
         assert user.username == "model_test_user"
@@ -30,15 +30,15 @@ class TestUserRecord:
 class TestAdminUserRecord:
     """Tests for AdminUserRecord dataclass."""
 
-    def test_admin_user_record(self, sqlite_db) -> None:
+    def test_admin_user_record(self, sqlite_db_session) -> None:
 
         user = UserRecord(user_id=1, username="model_admin_user")
-        sqlite_db.session.add(user)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(user)
+        sqlite_db_session.commit()
 
         admin = AdminUserRecord(username="model_admin_user", is_active=True)
-        sqlite_db.session.add(admin)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(admin)
+        sqlite_db_session.commit()
 
         assert admin.id is not None
         assert admin.username == "model_admin_user"
@@ -92,18 +92,18 @@ class TestUserTokenRecord:
         assert record.access_token == b"encrypted_token"
         assert record.access_secret == b"encrypted_secret"
 
-    def test_user_token_record(self, sqlite_db) -> None:
+    def test_user_token_record(self, sqlite_db_session) -> None:
 
         user = UserRecord(user_id=123, username="model_token_user")
-        sqlite_db.session.add(user)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(user)
+        sqlite_db_session.commit()
 
         token = b"access_token_val"
         secret = b"access_secret_val"
 
         user_token = UserTokenRecord(user_id=123, access_token=token, access_secret=secret)
-        sqlite_db.session.add(user_token)
-        sqlite_db.session.commit()
+        sqlite_db_session.add(user_token)
+        sqlite_db_session.commit()
 
         assert user_token.user_id == 123
         assert user_token.user.username == "model_token_user"
@@ -111,8 +111,8 @@ class TestUserTokenRecord:
     def test_user_token_record_validation(self) -> None:
 
         user = UserRecord(user_id=456, username="model_validation_user")
-        # sqlite_db.session.add(user)
-        # sqlite_db.session.commit()
+        # sqlite_db_session.add(user)
+        # sqlite_db_session.commit()
 
         user_token = UserTokenRecord(user_id=456, access_token=bytearray(b"token"), access_secret=memoryview(b"secret"))
         assert isinstance(user_token.access_token, bytes)

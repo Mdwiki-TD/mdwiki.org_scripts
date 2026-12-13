@@ -29,26 +29,26 @@ class ServiceProviders:
         Parameters are optional so unit tests can register only what they need.
         """
         # Late imports avoid circular dependencies at module load time.
-        from ..database.services.admin_service import AdminService
-        from ..database.services.jobs_service import JobsService
-        from ..database.services.settings_service import SettingsService
-        from ..database.services.user_token_service import UserTokenService
-        from ..database.services.users_service import UsersService
+        from ..database.services.admin_service import AdminDbService
+        from ..database.services.jobs_service import JobsDbService
+        from ..database.services.settings_service import SettingsDbService
+        from ..database.services.user_token_service import UserTokenDbService
+        from ..database.services.users_service import UsersDbService
         from ..shared.auth.auth_users_service import AuthUsersNewService
 
         # ----- persistence / DB services (singletons per app) -----
-        container.register_factory(UsersService, lambda: UsersService())
-        container.register_factory(UserTokenService, lambda: UserTokenService())
-        container.register_factory(AdminService, lambda: AdminService())
-        container.register_factory(JobsService, lambda: JobsService())
-        container.register_factory(SettingsService, lambda: SettingsService())
+        container.register_factory(UsersDbService, lambda: UsersDbService())
+        container.register_factory(UserTokenDbService, lambda: UserTokenDbService())
+        container.register_factory(AdminDbService, lambda: AdminDbService())
+        container.register_factory(JobsDbService, lambda: JobsDbService())
+        container.register_factory(SettingsDbService, lambda: SettingsDbService())
 
         # ----- auth application service -----
         def _auth_users_factory() -> AuthUsersNewService:
             return AuthUsersNewService(
-                users_service=container.resolve(UsersService),
-                user_token_service=container.resolve(UserTokenService),
-                admin_service=container.resolve(AdminService),
+                users_service=container.resolve(UsersDbService),
+                user_token_service=container.resolve(UserTokenDbService),
+                admin_service=container.resolve(AdminDbService),
             )
 
         container.register_factory(AuthUsersNewService, _auth_users_factory)

@@ -11,7 +11,8 @@ import logging
 import wikitextparser as wtp
 
 from ....clients.api_services import CategoryMembersService, MediaWikiQueryService, MwClientPage
-from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
+from ....database import SESSION_VAR
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import SharedworkerObject, UpdaterOutcome
 
 logger = logging.getLogger(__name__)
@@ -62,8 +63,9 @@ class AddRttTemplateWorker(BaseObjectsJobWorker[SharedworkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
 
     # ------------------------------------------------------------------
     # BaseObjectsJobWorker hooks

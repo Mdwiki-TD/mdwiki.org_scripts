@@ -20,9 +20,9 @@ from .views import (
 )
 
 PUBLIC_ROUTE_MODULES: list[RouteModule] = [
-    RouteModule(route_cls=MainView, name="main", url_prefix=""),
-    RouteModule(route_cls=AuthView, name="auth", url_prefix=""),  # "/auth"
-    RouteModule(route_cls=ProfileView, name="profile", url_prefix="/profile"),
+    RouteModule.from_class(MainView),
+    RouteModule.from_class(AuthView),
+    RouteModule.from_class(ProfileView),
     RouteModule(FixRedView, "fixred", "/fixred"),
     RouteModule(NewUpdaterRoutes, "newupdater", "/newupdater"),
     RouteModule(

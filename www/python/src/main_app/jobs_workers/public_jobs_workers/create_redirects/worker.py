@@ -11,7 +11,8 @@ import logging
 
 from ....clients.api_services import MediaWikiQueryService, MwClientPage
 from ....clients.api_services.enwiki_api import EnwikiApi
-from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
+from ....database import SESSION_VAR
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from .objects import CreateRedirectsWorkerObject, OneTitleInfo
 
 logger = logging.getLogger(__name__)
@@ -41,9 +42,10 @@ class CreateRedirectsWorker(BaseObjectsJobWorker[CreateRedirectsWorkerObject]):
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         enwiki_api: EnwikiApi | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.enwiki_api = enwiki_api or EnwikiApi()
 
     # ------------------------------------------------------------------

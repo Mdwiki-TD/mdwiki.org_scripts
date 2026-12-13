@@ -14,7 +14,8 @@ import logging
 
 from ....clients.api_services.mwclient_page import MwClientPage
 from ....clients.wikidb.analytics import WikiReplicaDB
-from ....jobs.base_worker import BaseObjectsJobWorker, JobsRunner
+from ....database import SESSION_VAR
+from ....jobs import BaseObjectsJobWorker, JobsRunner
 from ....jobs.shared_objects import UpdaterOutcome
 from .objects import LangCount, MedicineArticlesWorkerObject
 
@@ -51,9 +52,10 @@ class MedicineArticlesWorker(BaseObjectsJobWorker[MedicineArticlesWorkerObject])
     def __init__(
         self,
         data: JobsRunner,
+        session: SESSION_VAR | None = None,
         lang_db: WikiReplicaDB | None = None,
     ) -> None:
-        super().__init__(data)
+        super().__init__(data, session=session)
         self.lang_db = lang_db or WikiReplicaDB("enwiki")
 
     # ------------------------------------------------------------------

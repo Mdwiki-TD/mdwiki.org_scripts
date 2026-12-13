@@ -22,7 +22,7 @@
 - Small in-house container — no extra dependency.
 - Optional zero-arg fallbacks so existing `Service()` calls keep working during migration.
 - Flask integration via `app.extensions["di_container"]` + process-wide fallback for CLI/workers.
-- Easy test overrides: `container.override(UsersService, FakeUsersService())`.
+- Easy test overrides: `container.override(UsersDbService, FakeUsersService())`.
 
 ### Minimal integration in `create_app`
 
@@ -41,13 +41,13 @@ init_di(app, container)
 class AuthUsersNewService:
     def __init__(
         self,
-        users_service: UsersService | None = None,
-        user_token_service: UserTokenService | None = None,
-        admin_service: AdminService | None = None,
+        users_service: UsersDbService | None = None,
+        user_token_service: UserTokenDbService | None = None,
+        admin_service: AdminDbService | None = None,
     ) -> None:
-        self.users_service = users_service or UsersService()
-        self.user_token_service = user_token_service or UserTokenService()
-        self.admin_service = admin_service or AdminService()
+        self.users_service = users_service or UsersDbService()
+        self.user_token_service = user_token_service or UserTokenDbService()
+        self.admin_service = admin_service or AdminDbService()
 ```
 
 Factories in `providers.py` wire the real graph:
@@ -56,9 +56,9 @@ Factories in `providers.py` wire the real graph:
 container.register_factory(
     AuthUsersNewService,
     lambda: AuthUsersNewService(
-        users_service=container.resolve(UsersService),
-        user_token_service=container.resolve(UserTokenService),
-        admin_service=container.resolve(AdminService),
+        users_service=container.resolve(UsersDbService),
+        user_token_service=container.resolve(UserTokenDbService),
+        admin_service=container.resolve(AdminDbService),
     ),
 )
 ```

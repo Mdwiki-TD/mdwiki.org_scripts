@@ -41,9 +41,9 @@ def create_app(config_class: type) -> Flask:
 class AuthUsersNewService:
     def __init__(
         self,
-        users_service: UsersService,
-        user_token_service: UserTokenService,
-        admin_service: AdminService,
+        users_service: UsersDbService,
+        user_token_service: UserTokenDbService,
+        admin_service: AdminDbService,
     ) -> None:
         self.users_service = users_service
         self.user_token_service = user_token_service
@@ -54,9 +54,9 @@ class AuthUsersNewService:
 
 ```python
 from main_app.di.flask_integration import resolve
-from main_app.database.services import JobsService
+from main_app.database.services import JobsDbService
 
-jobs = resolve(JobsService)
+jobs = resolve(JobsDbService)
 ```
 
 ### 4. Tests
@@ -64,7 +64,7 @@ jobs = resolve(JobsService)
 ```python
 def test_something(container):
     fake = FakeUsersService()
-    container.override(UsersService, fake)
+    container.override(UsersDbService, fake)
     svc = container.resolve(AuthUsersNewService)
     ...
 ```
