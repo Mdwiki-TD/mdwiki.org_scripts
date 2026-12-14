@@ -141,7 +141,7 @@ class StepResult:
         msg: str = "",
         details: dict[str, Any] | None = None,
     ) -> None:
-        self = result
+        self.result = result
 
         if msg:
             self.msg = msg
@@ -150,7 +150,7 @@ class StepResult:
             self.details = details
 
     def skipped(self, details: dict[str, Any] | None = None) -> None:
-        self = None
+        self.result = None
         self.msg = "skipped"
         if details:
             self.details = details
