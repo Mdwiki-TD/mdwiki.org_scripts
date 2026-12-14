@@ -18,6 +18,7 @@ from flask.typing import ResponseReturnValue
 from flask.views import MethodView
 from werkzeug.datastructures import ImmutableMultiDict
 
+from ....database import db_session
 from ....database.services import SettingsDbService
 from ....decorators import admin_required
 

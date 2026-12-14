@@ -24,6 +24,7 @@ from flask_wtf import FlaskForm
 from ...app_services.toolforge_views_service.toolforge_jobs_mapping import DEFAULT_LOG_LINES, JobLogsPage
 from ...config import get_settings
 from ...core.auth.current_user_resolver import CurrentUserResolver
+from ...database import db_session
 from ...database.exceptions import DuplicateRecordError
 from ...database.models import JobRecord
 from ...database.services import JobsDbService, SettingsDbService

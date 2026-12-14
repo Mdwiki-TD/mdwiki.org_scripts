@@ -13,6 +13,7 @@ import logging
 from flask import Blueprint, redirect, render_template, request, url_for
 from flask.views import MethodView
 
+from ....database import db_session
 from ....database.services.error_log_service import DETAIL_RETENTION_DAYS, ErrorLogDbService
 from ....decorators import admin_required
 

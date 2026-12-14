@@ -25,6 +25,7 @@ def build_job_user(username: str) -> dict | None:
     Returns None if the user has no token (deleted or never logged in).
     """
     from ..core.auth.token_manager import TokenManager
+    from ..database import db_session
     from ..database.services.users.user_token_service import UserTokenDbService
 
     token = UserTokenDbService(session=db_session).get_user_token_by_username(username)

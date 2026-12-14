@@ -6,6 +6,7 @@ import click
 from flask import Flask
 from flask.cli import AppGroup
 
+from ..database import db_session
 from ..database.services.error_log_service import (
     DETAIL_RETENTION_DAYS,
     BackfillAlreadyDoneError,

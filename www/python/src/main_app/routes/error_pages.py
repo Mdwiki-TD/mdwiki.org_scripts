@@ -17,6 +17,7 @@ from urllib.parse import parse_qsl, urlencode
 from flask import Flask, Response, flash, jsonify, render_template, request
 from flask_wtf.csrf import CSRFError
 
+from ..database import db_session
 from ..database.services.error_log_service import ErrorLogDbService
 
 _logger = logging.getLogger("request_debug")

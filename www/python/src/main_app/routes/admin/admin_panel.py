@@ -13,6 +13,7 @@ from flask import (
 )
 from flask.views import MethodView
 
+from ...database import db_session
 from ...database.services import JobsDbService
 from ...decorators import admin_required
 from ...jobs_workers.workers_lists import jobs_data_admins

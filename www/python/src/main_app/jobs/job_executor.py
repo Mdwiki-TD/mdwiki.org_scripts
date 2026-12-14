@@ -18,6 +18,7 @@ import signal
 import threading
 from typing import Any
 
+from ..database import db_session
 from ..database.services import JobsDbService
 from .job_user import build_job_user
 from .objects import JobData, JobsRunner

@@ -19,7 +19,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.orm import Session
 
-from ..db_base import db, db_session
+from ..db_base import db
 from ..models.error_log_models import ErrorLogDaily, ErrorLogRecord
 from .crud_service import SESSION_VAR, CRUDService
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 
+from ...database import db_session
 from ...database.services import (
     UsersDbService,
     UserTokenDbService,

@@ -9,6 +9,7 @@ from requests import HTTPError
 
 from ...clients.toolforge import ToolforgeJobsService
 from ...config import get_settings
+from ...database import db_session
 from ...database.models import JobRecord
 from ...database.services import JobsDbService
 from ..backends.toolforge_backend import ToolforgeBackend, tf_job_name

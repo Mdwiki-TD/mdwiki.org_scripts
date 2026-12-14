@@ -6,6 +6,7 @@ from flask import Blueprint, flash, render_template
 from flask.views import MethodView
 
 from ....core.auth.current_user_resolver import CurrentUserResolver
+from ....database import db_session
 from ....database.services import JobsDbService, UserJobsStats
 from ....jobs_workers.workers_lists import jobs_data_public
 

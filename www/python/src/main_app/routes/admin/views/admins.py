@@ -18,6 +18,7 @@ from flask import (
 from flask.typing import ResponseReturnValue
 from flask.views import MethodView
 
+from ....database import db_session
 from ....database.exceptions import DuplicateRecordError, UserNotFoundError
 from ....database.services import AdminDbService
 from ....decorators import admin_required

@@ -18,6 +18,7 @@ from mwoauth import AccessToken
 from werkzeug.wrappers import Response as WerkzeugResponse
 
 from ...config import Settings, get_settings
+from ...database import db_session
 from ...database.services import UsersDbService
 from ..cookies import SignedTokenService
 from .auth_exceptions import OAuthCallbackError, OAuthIdentityError

@@ -43,6 +43,7 @@ class DatabaseBuilder:
     @staticmethod
     def cleanup_stale_jobs() -> None:
         # Clean up stale thread jobs left over from a previous run
+        from .db_base import db_session
         from .services import JobsDbService
 
         try:

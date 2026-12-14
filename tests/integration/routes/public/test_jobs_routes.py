@@ -63,14 +63,14 @@ def _clean_db(mock_app: Flask):
 def _seed_user(mock_app, username="JobUser", *, can_run_bg_jobs=False) -> int:
     """Create a user token record for job ownership. Returns the auto-generated user_id."""
     with mock_app.app_context():
-        user = UsersDbService().create_user(username)
+        user = UsersDbService(session=sqlite_db_session).create_user(username)
 
         assert user is not None
 
         if can_run_bg_jobs:
-            UsersDbService().update_by_id(user.user_id, {"can_run_bg_jobs": True})
+            UsersDbService(session=sqlite_db_session).update_by_id(user.user_id, {"can_run_bg_jobs": True})
 
-        UserTokenDbService().upsert_user_token(
+        UserTokenDbService(session=sqlite_db_session).upsert_user_token(
             user_id=user.user_id,
             encrypted_token=b"k",
             encrypted_secret=b"s",
@@ -87,8 +87,8 @@ def _login_user(test_client, user_id, username="JobUser"):
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.job_service = JobsDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.job_service = JobsDbService(session=sqlite_db_session)
 
     def _seed_job(self, mock_app, job_type=VALID_JOB_TYPE, username="JobUser"):
         """Create a job record and return its ID."""
@@ -329,7 +329,7 @@ class TestCancelJob(TestSetup):
         _seed_user(mock_app, username="Owner")
         admin_uid = _seed_user(mock_app, username="AdminCancel")
         with mock_app.app_context():
-            AdminDbService().add_admin("AdminCancel")
+            AdminDbService(session=sqlite_db_session).add_admin("AdminCancel")
 
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE, username="Owner")
         _login_user(test_client, admin_uid, username="AdminCancel")

@@ -8,7 +8,6 @@ import logging
 
 from sqlalchemy.exc import IntegrityError
 
-from ...db_base import db_session
 from ...exceptions import DuplicateRecordError
 from ...models import UserRecord
 from ..crud_service import SESSION_VAR, CRUDService

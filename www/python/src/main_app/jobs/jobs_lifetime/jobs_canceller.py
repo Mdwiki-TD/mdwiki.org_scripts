@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from ...database import db_session
 from ...database.models import JobRecord
 from ...database.services import JobsDbService
 from ..backends import BackendRegistry
