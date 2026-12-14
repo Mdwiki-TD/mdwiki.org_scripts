@@ -5,6 +5,8 @@ Two entry points, one creation path and one execution path:
 
 * ``start`` / ``submit_form``: web/front-end. Create the record, then hand it to a backend
   (thread or Toolforge pod) which runs it independently through ``JobExecutor``.
+* ``run_now``: background/CLI jobs (e.g. ``collect_templates_data``). Create the record and run it
+  inline in the current process, with no backend and no user token.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from ...database import db_session
 from ...database.services import JobsDbService
 from ..backends import BackendRegistry
 from ..job_executor import JobExecutor
@@ -35,9 +38,9 @@ class JobStarter:
         backend_registry: BackendRegistry | None = None,
     ) -> None:
         """Initialize with optional dependencies."""
-        self.jobs_service = jobs_service or JobsDbService()
-        self.creator = creator or JobCreator(self.jobs_service)
-        self.executor = executor or JobExecutor(self.jobs_service)
+        self.jobs_service = jobs_service or JobsDbService(session=db_session)
+        self.creator = creator or JobCreator(jobs_service=self.jobs_service)
+        self.executor = executor or JobExecutor(jobs_service=self.jobs_service)
         self.backend_registry = backend_registry or BackendRegistry()
 
     def _dispatch(

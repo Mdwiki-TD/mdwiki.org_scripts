@@ -60,17 +60,17 @@ def _clean_db(mock_app: Flask):
                 conn.execute(table.delete())
 
 
-def _seed_user(mock_app, username="JobUser", *, can_run_bg_jobs=False) -> int:
+def _seed_user(sqlite_db_session, mock_app, username="JobUser", *, can_run_bg_jobs=False) -> int:
     """Create a user token record for job ownership. Returns the auto-generated user_id."""
     with mock_app.app_context():
-        user = UsersDbService().create_user(username)
+        user = UsersDbService(session=sqlite_db_session).create_user(username)
 
         assert user is not None
 
         if can_run_bg_jobs:
-            UsersDbService().update_by_id(user.user_id, {"can_run_bg_jobs": True})
+            UsersDbService(session=sqlite_db_session).update_by_id(user.user_id, {"can_run_bg_jobs": True})
 
-        UserTokenDbService().upsert_user_token(
+        UserTokenDbService(session=sqlite_db_session).upsert_user_token(
             user_id=user.user_id,
             encrypted_token=b"k",
             encrypted_secret=b"s",
@@ -87,8 +87,9 @@ def _login_user(test_client, user_id, username="JobUser"):
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self) -> None:
-        self.job_service = JobsDbService()
+    def setup(self, sqlite_db_session) -> None:
+        self.sqlite_db_session = sqlite_db_session
+        self.job_service = JobsDbService(session=sqlite_db_session)
 
     def _seed_job(self, mock_app, job_type=VALID_JOB_TYPE, username="JobUser"):
         """Create a job record and return its ID."""
@@ -141,7 +142,7 @@ class TestJobDetail(TestSetup):
 
     def test_job_detail_loads(self, mock_app, test_client):
         """A valid job ID should load the detail page."""
-        _seed_user(mock_app)
+        _seed_user(self.sqlite_db_session, mock_app)
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE)
         resp = test_client.get(f"/jobs/{VALID_JOB_TYPE}/{job_id}")
         assert resp.status_code == 200
@@ -153,14 +154,14 @@ class TestJobDetail(TestSetup):
 
     def test_job_detail_wrong_type_redirects(self, mock_app, test_client):
         """Looking up a job with the wrong type should redirect."""
-        _seed_user(mock_app)
+        _seed_user(self.sqlite_db_session, mock_app)
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE)
         resp = test_client.get(f"/jobs/{ANOTHER_VALID_JOB_TYPE}/{job_id}")
         assert resp.status_code == 302
 
     def test_job_detail_invalid_type_returns_404_or_redirect(self, mock_app, test_client):
         """An invalid job type should return 404 or redirect."""
-        _seed_user(mock_app)
+        _seed_user(self.sqlite_db_session, mock_app)
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE)
         resp = test_client.get(f"/jobs/nonexistent/{job_id}")
         # The route may 404 or redirect depending on abort handler
@@ -178,14 +179,14 @@ class TestStartJob(TestSetup):
 
     def test_start_invalid_job_type_404(self, mock_app, test_client):
         """Starting a job with invalid type should return 404."""
-        uid = _seed_user(mock_app)
+        uid = _seed_user(self.sqlite_db_session, mock_app)
         _login_user(test_client, uid)
         resp = test_client.post("/jobs/nonexistent_type/start")
         assert resp.status_code == 404
 
     def test_start_creates_job_and_redirects(self, mock_app, test_client):
         """Starting a valid job should create a DB record and redirect."""
-        uid = _seed_user(mock_app, can_run_bg_jobs=True)
+        uid = _seed_user(self.sqlite_db_session, mock_app, can_run_bg_jobs=True)
         _login_user(test_client, uid)
 
         with (
@@ -207,7 +208,7 @@ class TestStartJob(TestSetup):
 
     def test_start_creates_job(self, mock_app, test_client):
         """Starting a job with args should succeed."""
-        uid = _seed_user(mock_app, can_run_bg_jobs=True)
+        uid = _seed_user(self.sqlite_db_session, mock_app, can_run_bg_jobs=True)
         _login_user(test_client, uid)
 
         with (
@@ -234,7 +235,7 @@ class TestStartJob(TestSetup):
         mock_flash = Mock()
         # monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.flash", mock_flash)
 
-        uid = _seed_user(mock_app, can_run_bg_jobs=True)
+        uid = _seed_user(self.sqlite_db_session, mock_app, can_run_bg_jobs=True)
         _login_user(test_client, uid)
 
         with (
@@ -267,14 +268,14 @@ class TestCancelJob(TestSetup):
 
     def test_cancel_requires_login(self, mock_app, test_client):
         """Unauthenticated user should be redirected."""
-        _seed_user(mock_app)
+        _seed_user(self.sqlite_db_session, mock_app)
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE)
         resp = test_client.post(f"/jobs/{VALID_JOB_TYPE}/{job_id}/cancel")
         assert resp.status_code == 302
 
     def test_cancel_invalid_job_type_404(self, mock_app, test_client):
         """Cancelling with invalid job type should return 404."""
-        uid = _seed_user(mock_app)
+        uid = _seed_user(self.sqlite_db_session, mock_app)
         _login_user(test_client, uid)
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE)
         resp = test_client.post(f"/jobs/nonexistent/{job_id}/cancel")
@@ -282,7 +283,7 @@ class TestCancelJob(TestSetup):
 
     def test_cancel_nonexistent_job_redirects(self, mock_app, test_client):
         """Cancelling a non-existent job should redirect."""
-        uid = _seed_user(mock_app)
+        uid = _seed_user(self.sqlite_db_session, mock_app)
         _login_user(test_client, uid)
         resp = test_client.post(
             f"/jobs/{VALID_JOB_TYPE}/99999/cancel",
@@ -292,7 +293,7 @@ class TestCancelJob(TestSetup):
 
     def test_cancel_own_job(self, mock_app, test_client):
         """Job owner should be able to cancel their own job."""
-        owner_uid = _seed_user(mock_app, username="Owner")
+        owner_uid = _seed_user(self.sqlite_db_session, mock_app, username="Owner")
         _login_user(test_client, owner_uid, username="Owner")
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE, username="Owner")
 
@@ -312,8 +313,8 @@ class TestCancelJob(TestSetup):
         mock_flash = Mock()
         monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.flash", mock_flash)
 
-        _seed_user(mock_app, username="Owner")
-        other_uid = _seed_user(mock_app, username="Other")
+        _seed_user(self.sqlite_db_session, mock_app, username="Owner")
+        other_uid = _seed_user(self.sqlite_db_session, mock_app, username="Other")
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE, username="Owner")
         _login_user(test_client, other_uid, username="Other")
 
@@ -326,10 +327,10 @@ class TestCancelJob(TestSetup):
 
     def test_admin_can_cancel_any_job(self, mock_app, test_client):
         """An admin (admin) should be able to cancel any job."""
-        _seed_user(mock_app, username="Owner")
-        admin_uid = _seed_user(mock_app, username="AdminCancel")
+        _seed_user(self.sqlite_db_session, mock_app, username="Owner")
+        admin_uid = _seed_user(self.sqlite_db_session, mock_app, username="AdminCancel")
         with mock_app.app_context():
-            AdminDbService().add_admin("AdminCancel")
+            AdminDbService(session=self.sqlite_db_session).add_admin("AdminCancel")
 
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE, username="Owner")
         _login_user(test_client, admin_uid, username="AdminCancel")
@@ -352,14 +353,14 @@ class TestDeleteJob(TestSetup):
 
     def test_delete_invalid_job_type_404(self, mock_app, test_client):
         """Deleting with invalid job type should return 404."""
-        uid = _seed_user(mock_app)
+        uid = _seed_user(self.sqlite_db_session, mock_app)
         _login_user(test_client, uid)
         resp = test_client.post("/jobs/nonexistent/1/delete")
         assert resp.status_code == 404
 
     def test_delete_own_job(self, mock_app, test_client):
         """Job owner should be able to delete their own job."""
-        owner_uid = _seed_user(mock_app, username="Owner")
+        owner_uid = _seed_user(self.sqlite_db_session, mock_app, username="Owner")
         _login_user(test_client, owner_uid, username="Owner")
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE, username="Owner")
 
@@ -380,7 +381,7 @@ class TestDeleteJob(TestSetup):
 
     def test_delete_nonexistent_job(self, mock_app, test_client):
         """Deleting a non-existent job should not error."""
-        uid = _seed_user(mock_app)
+        uid = _seed_user(self.sqlite_db_session, mock_app)
         _login_user(test_client, uid)
 
         with patch(
@@ -401,7 +402,7 @@ class TestJobsRouteIntegration(TestSetup):
 
     def test_job_lifecycle_through_routes(self, mock_app, test_client):
         """Full lifecycle: create -> view detail -> cancel."""
-        uid = _seed_user(mock_app, username="LifecycleUser")
+        uid = _seed_user(self.sqlite_db_session, mock_app, username="LifecycleUser")
         _login_user(test_client, uid, username="LifecycleUser")
 
         # Create job in DB
@@ -428,7 +429,7 @@ class TestJobsRouteIntegration(TestSetup):
     def test_multiple_jobs_listed_by_type(self, mock_app, test_client):
         """Multiple jobs of the same type should all appear in the list."""
 
-        _seed_user(mock_app)
+        _seed_user(self.sqlite_db_session, mock_app)
         with mock_app.app_context():
             job1 = self.job_service.create_job(VALID_JOB_TYPE, "JobUser")
             self.job_service.update_job_status(job1.id, "running", job_type=VALID_JOB_TYPE)
@@ -449,7 +450,7 @@ class TestJobsRouteIntegration(TestSetup):
     def test_delete_then_list_shows_remaining(self, mock_app, test_client):
         """After deleting one job, the list should show remaining jobs."""
 
-        owner_uid = _seed_user(mock_app, username="Owner")
+        owner_uid = _seed_user(self.sqlite_db_session, mock_app, username="Owner")
         _login_user(test_client, owner_uid, username="Owner")
 
         with mock_app.app_context():

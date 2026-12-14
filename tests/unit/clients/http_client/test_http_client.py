@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 import requests
+from src.main_app.clients.http_client import ApiRequestError, HttpClient
 from src.main_app.clients.http_client import http_client as hc
-from src.main_app.clients.http_client.http_client import ApiRequestError, HttpClient
 from src.main_app.clients.http_client.objects import GetWithRetryData
 
 BASE_URL = "https://api.example.com/endpoint"

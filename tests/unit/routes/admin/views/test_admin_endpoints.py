@@ -13,8 +13,14 @@ import pytest
 from src.main_app.database.services import AdminDbService, UsersDbService
 
 
+class TestSetup:
+    @pytest.fixture(autouse=True)
+    def setup(self, sqlite_db_session) -> None:
+        self.sqlite_db_session = sqlite_db_session
+
+
 @pytest.mark.usefixtures("mock_app")
-class TestAdminEndpointNames:
+class TestAdminEndpointNames(TestSetup):
     """Every admin endpoint referenced by a template/navbar/sidebar must resolve."""
 
     def test_admin_panel_endpoint_resolves(self, mock_app):
@@ -44,7 +50,7 @@ class TestAdminEndpointNames:
 
 
 @pytest.mark.usefixtures("mock_app")
-class TestAdminEndpointGuards:
+class TestAdminEndpointGuards(TestSetup):
     """The refactored views must still be behind ``admin_required``."""
 
     def test_admin_dashboard_requires_login(self, test_client):
@@ -74,7 +80,7 @@ class TestAdminEndpointGuards:
 
 
 @pytest.mark.usefixtures("mock_app")
-class TestAdminBlueprintGuard:
+class TestAdminBlueprintGuard(TestSetup):
     """The single blueprint-level ``admin_guard`` must cover every admin endpoint.
 
     Flask propagates a parent blueprint's ``before_request`` to its nested child
@@ -139,13 +145,13 @@ def client(mock_app):
 
 
 @pytest.mark.usefixtures("_fake_admin_user")
-class TestAdminDashboard:
+class TestAdminDashboard(TestSetup):
     """Tests for the admin dashboard."""
 
     def _seed_admin(self, username: str = "coord1", is_active: bool = True):
         """Seed an admin via real services."""
-        UsersDbService().create_user(username)
-        admin_service = AdminDbService()
+        UsersDbService(session=self.sqlite_db_session).create_user(username)
+        admin_service = AdminDbService(session=self.sqlite_db_session)
         admin_service.add_admin(username)
         if not is_active:
             record = admin_service.get_record_by_id(
@@ -181,12 +187,12 @@ class TestAdminDashboard:
 
 
 @pytest.mark.usefixtures("_fake_admin_user")
-class TestAddAdmin:
+class TestAddAdmin(TestSetup):
     """Tests for adding an admin."""
 
     def _seed_user(self, username: str = "new_user"):
         """Seed a user record for foreign key."""
-        UsersDbService().create_user(username)
+        UsersDbService(session=self.sqlite_db_session).create_user(username)
 
     def test_missing_username(self, client):
         """POST /add with empty username should redirect."""
@@ -209,7 +215,7 @@ class TestAddAdmin:
     def test_duplicate_user(self, client):
         """POST /add with existing admin should redirect."""
         self._seed_user("existing_user")
-        admin_service = AdminDbService()
+        admin_service = AdminDbService(session=self.sqlite_db_session)
         admin_service.add_admin("existing_user")
 
         resp = client.post(
@@ -229,29 +235,29 @@ class TestAddAdmin:
         )
 
         assert resp.status_code == 302
-        admin_service = AdminDbService()
+        admin_service = AdminDbService(session=self.sqlite_db_session)
         admins = admin_service.list_admins()
         assert any(c.username == "new_coord" for c in admins)
 
 
 @pytest.mark.usefixtures("_fake_admin_user")
-class TestSetRecordActiveStatus:
+class TestSetRecordActiveStatus(TestSetup):
     """Tests for activating/deactivating admins."""
 
     def _seed_admin(self, username: str = "toggle_coord"):
         """Seed an admin via real services."""
-        UsersDbService().create_user(username)
-        return AdminDbService().add_admin(username)
+        UsersDbService(session=self.sqlite_db_session).create_user(username)
+        return AdminDbService(session=self.sqlite_db_session).add_admin(username)
 
     def test_activate_success(self, client):
         """POST /<id>/activate should set is_active=True."""
         coord = self._seed_admin("activate_coord")
-        AdminDbService().set_admin_active(coord.id, False)
+        AdminDbService(session=self.sqlite_db_session).set_admin_active(coord.id, False)
 
         resp = client.post(f"/admin_panel/admins/{coord.id}/activate")
 
         assert resp.status_code == 302
-        updated = AdminDbService().get_record_by_id(coord.id)
+        updated = AdminDbService(session=self.sqlite_db_session).get_record_by_id(coord.id)
         assert updated.is_active is True
 
     def test_deactivate_success(self, client):
@@ -261,7 +267,7 @@ class TestSetRecordActiveStatus:
         resp = client.post(f"/admin_panel/admins/{coord.id}/deactivate")
 
         assert resp.status_code == 302
-        updated = AdminDbService().get_record_by_id(coord.id)
+        updated = AdminDbService(session=self.sqlite_db_session).get_record_by_id(coord.id)
         assert updated.is_active is False
 
     def test_not_found(self, client):
@@ -272,13 +278,13 @@ class TestSetRecordActiveStatus:
 
 
 @pytest.mark.usefixtures("_fake_admin_user")
-class TestDeleteAdmin:
+class TestDeleteAdmin(TestSetup):
     """Tests for deleting an admin."""
 
     def _seed_admin(self, username: str = "del_coord"):
         """Seed an admin via real services."""
-        UsersDbService().create_user(username)
-        return AdminDbService().add_admin(username)
+        UsersDbService(session=self.sqlite_db_session).create_user(username)
+        return AdminDbService(session=self.sqlite_db_session).add_admin(username)
 
     def test_success(self, client):
         """POST /<id>/delete should remove the admin."""
@@ -287,7 +293,7 @@ class TestDeleteAdmin:
         resp = client.post(f"/admin_panel/admins/{coord.id}/delete")
 
         assert resp.status_code == 302
-        assert AdminDbService().get_record_by_id(coord.id) is None
+        assert AdminDbService(session=self.sqlite_db_session).get_record_by_id(coord.id) is None
 
     def test_not_found(self, client):
         """POST /<id>/delete with nonexistent id should redirect."""
