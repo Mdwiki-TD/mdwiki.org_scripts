@@ -139,7 +139,7 @@ class MedicineArticlesWorker(BaseObjectsJobWorker[MedicineArticlesWorkerObject])
         if not ok:
             return self.result
 
-        self.update_status(info)
+        self.result.update_status(info)
 
         if self.result.status in ("pending", "running"):
             self.result.status = "completed"

@@ -87,7 +87,7 @@ class FindAndReplaceWorker(BaseObjectsJobWorker[FindAndReplaceWorkerObject]):
 
             self._process_one(info, str_find, str_replace)
 
-            self.update_status(info)
+            self.result.update_status(info)
 
             # Check DB if the job cancelled every N successful edits
             if info.status == "updated" and self.check_cancel_db_periodic():

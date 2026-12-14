@@ -141,7 +141,7 @@ class StepResult:
         msg: str = "",
         details: dict[str, Any] | None = None,
     ) -> None:
-        self.result = result
+        self = result
 
         if msg:
             self.msg = msg
@@ -150,7 +150,7 @@ class StepResult:
             self.details = details
 
     def skipped(self, details: dict[str, Any] | None = None) -> None:
-        self.result = None
+        self = None
         self.msg = "skipped"
         if details:
             self.details = details
@@ -233,6 +233,27 @@ class SharedworkerObject(WorkerMapping):
     pages_failed: list[UpdaterOutcome | Any] = field(default_factory=list)
     pages_success: list[UpdaterOutcome | Any] = field(default_factory=list)
     args: dict[str, Any] = field(default_factory=dict)
+
+    def update_status(self, info: UpdaterOutcome | OneItem) -> None:
+        self.summary.processed += 1
+
+        if info.status in ["pending", "running"]:
+            info.status = "completed"
+
+        if info.status == "updated":
+            self.pages_updated.append(info)
+
+        elif info.status == "missing":
+            self.pages_missing.append(info)
+
+        elif info.status == "skipped":
+            self.pages_skipped.append(info)
+
+        elif info.status == "failed":
+            self.pages_failed.append(info)
+
+        else:
+            self.pages_processed.append(info)
 
 
 __all__ = [
