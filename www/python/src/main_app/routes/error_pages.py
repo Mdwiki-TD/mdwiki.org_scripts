@@ -126,7 +126,7 @@ class ErrorHandler:
             e,
         )
         # Also persist to the database (detailed row + daily counter); the service never raises
-        ErrorLogDbService().log_request(
+        ErrorLogDbService(session=db_session).log_request(
             status_code=getattr(e, "code", None) or 500,
             error=e,
             query=cls.safe_query(),

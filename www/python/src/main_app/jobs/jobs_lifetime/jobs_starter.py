@@ -37,7 +37,7 @@ class JobStarter:
         backend_registry: BackendRegistry | None = None,
     ) -> None:
         """Initialize with optional dependencies."""
-        self.jobs_service = jobs_service or JobsDbService()
+        self.jobs_service = jobs_service or JobsDbService(session=db_session)
         self.creator = creator or JobCreator(self.jobs_service)
         self.executor = executor or JobExecutor(self.jobs_service)
         self.backend_registry = backend_registry or BackendRegistry()

@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 class HelperView(MethodView):
     def __init__(self) -> None:
-        self.user_service = UsersDbService()
+        self.user_service = UsersDbService(session=db_session)
 
 
 class UsersDashboardView(HelperView):

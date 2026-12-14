@@ -123,8 +123,8 @@ def _since_day(days: int) -> date:
 class ErrorLogDbService(CRUDService[ErrorLogRecord]):
     model = ErrorLogRecord
 
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        super().__init__(session=session or db_session)
+    def __init__(self, session: SESSION_VAR) -> None:
+        super().__init__(session=session)
 
     # ------------------------------------------------------------------ write
 

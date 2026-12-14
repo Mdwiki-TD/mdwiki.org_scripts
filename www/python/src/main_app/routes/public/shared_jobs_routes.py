@@ -53,8 +53,8 @@ class SharedJobRoutes:
     ) -> None:
         self.bp_name = bp_name
         self.details_layout = details_layout
-        self.job_service = jobs_service or JobsDbService()
-        self.settings_service = settings_service or SettingsDbService()
+        self.job_service = jobs_service or JobsDbService(session=db_session)
+        self.settings_service = settings_service or SettingsDbService(session=db_session)
         self.jobs_files_service = JobFilesService(jobs_dir=jobs_dir)
         self.jobs_canceller = JobCanceller(
             jobs_files_service=self.jobs_files_service,

@@ -28,7 +28,7 @@ HISTORY_DEFAULT_DAYS = 90
 
 class ErrorLogsBase(MethodView):
     def __init__(self):
-        self.service = ErrorLogDbService()
+        self.service = ErrorLogDbService(session=db_session)
 
 
 class ErrorLogsView(ErrorLogsBase):

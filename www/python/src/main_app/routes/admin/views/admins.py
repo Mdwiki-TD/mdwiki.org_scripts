@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 class BaseView(MethodView):
     def __init__(self) -> None:
-        self.service = AdminDbService()
+        self.service = AdminDbService(session=db_session)
 
 
 class AdminDashboardView(BaseView):

@@ -20,7 +20,7 @@ def register_error_log_commands(app: Flask) -> None:
     Weekly cron example:
         0 3 * * 0  cd /path/to/app && flask error-logs purge
     """
-    error_service = ErrorLogDbService()
+    error_service = ErrorLogDbService(session=db_session)
 
     group = AppGroup("error-logs", help="Maintain the error_logs and error_log_daily tables.")
 

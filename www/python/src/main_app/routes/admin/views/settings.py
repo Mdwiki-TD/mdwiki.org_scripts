@@ -41,7 +41,7 @@ class SettingsFuncs:
     """Shared service access and form-processing logic for the settings views."""
 
     def __init__(self) -> None:
-        self.service = SettingsDbService()
+        self.service = SettingsDbService(session=db_session)
 
     def settings_update_form(self, request_form: ImmutableMultiDict) -> tuple[list[str], list[str]]:
         """Apply the submitted settings form, returning ``(failed_keys, deleted_keys)``."""

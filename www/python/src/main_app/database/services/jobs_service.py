@@ -68,8 +68,8 @@ class JobsDbService(CRUDService[JobRecord]):
     # active slot is considered stale and its slot is released by recovery.
     STALE_SLOT_GRACE_SECONDS = 300
 
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        super().__init__(session=session or db_session)
+    def __init__(self, session: SESSION_VAR) -> None:
+        super().__init__(session=session)
 
     def is_job_cancelled_old(self, job_id: int) -> bool:
         """

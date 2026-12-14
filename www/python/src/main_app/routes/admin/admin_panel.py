@@ -36,7 +36,7 @@ class AdminDashboardView(MethodView):
     def get(self) -> str:
         """List the most recent jobs with display names and detail URLs."""
         try:
-            jobs = JobsDbService().list_jobs(limit=100)
+            jobs = JobsDbService(session=db_session).list_jobs(limit=100)
         except Exception as e:
             logger.error("Failed to list jobs: %s", str(e))
             flash("Failed to list jobs", "error")

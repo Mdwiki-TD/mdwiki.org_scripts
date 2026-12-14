@@ -18,8 +18,8 @@ logger = logging.getLogger(__name__)
 
 class TokenManager:
     def __init__(self) -> None:
-        self.users_service = UsersDbService()
-        self.user_token_service = UserTokenDbService()
+        self.users_service = UsersDbService(session=db_session)
+        self.user_token_service = UserTokenDbService(session=db_session)
         self._crypto = CryptoService()
 
     def save_token(

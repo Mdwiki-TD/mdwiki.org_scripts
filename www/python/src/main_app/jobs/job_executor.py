@@ -35,7 +35,7 @@ class JobExecutor:
     """Runs an existing job record by id."""
 
     def __init__(self, jobs_service: JobsDbService | None = None) -> None:
-        self.svc = jobs_service or JobsDbService()
+        self.svc = jobs_service or JobsDbService(session=db_session)
 
     def run(
         self,

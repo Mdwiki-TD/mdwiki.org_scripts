@@ -21,8 +21,8 @@ class UsersDbService(CRUDService[UserRecord]):
 
     model = UserRecord
 
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        super().__init__(session=session or db_session)
+    def __init__(self, session: SESSION_VAR) -> None:
+        super().__init__(session=session)
 
     def list_users(self) -> list[UserRecord]:
         """Return all user identity records."""

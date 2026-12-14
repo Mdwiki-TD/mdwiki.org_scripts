@@ -19,7 +19,7 @@ class ProfileView(MethodView):
     URL_PREFIX = "/profile"
 
     def __init__(self) -> None:
-        self.jobs_service = JobsDbService()
+        self.jobs_service = JobsDbService(session=db_session)
 
     def get(self, user_name: str = "") -> str:
         """Render user profile page with job statistics."""

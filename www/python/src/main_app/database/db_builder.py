@@ -46,7 +46,7 @@ class DatabaseBuilder:
         from .services import JobsDbService
 
         try:
-            JobsDbService().cleanup_stale_jobs_on_startup()
+            JobsDbService(session=db_session).cleanup_stale_jobs_on_startup()
         except Exception:
             logger.exception("Failed to clean up stale jobs on startup")
 

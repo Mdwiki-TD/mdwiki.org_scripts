@@ -40,7 +40,7 @@ class AuthFlowService:
         token_signer: SignedTokenService | None = None,
     ) -> None:
         self.token_manager = token_manager or TokenManager()
-        self.user_svc = user_svc or UsersDbService()
+        self.user_svc = user_svc or UsersDbService(session=db_session)
         self.token_signer = token_signer or SignedTokenService()
 
         self.app_settings = app_settings or get_settings()

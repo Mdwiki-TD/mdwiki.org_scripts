@@ -23,8 +23,8 @@ class UserTokenDbService(CRUDService[UserTokenRecord]):
 
     model = UserTokenRecord
 
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        super().__init__(session=session or db_session)
+    def __init__(self, session: SESSION_VAR) -> None:
+        super().__init__(session=session)
 
     @retry_on_db_disconnect()
     def get_authenticated_user_context(self, user_id: int) -> tuple[UserTokenRecord | None, bool]:

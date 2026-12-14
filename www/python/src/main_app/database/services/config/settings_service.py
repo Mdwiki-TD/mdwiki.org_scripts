@@ -17,8 +17,8 @@ logger = logging.getLogger(__name__)
 class SettingsDbService(CRUDService[SettingRecord]):
     model = SettingRecord
 
-    def __init__(self, session: SESSION_VAR | None = None) -> None:
-        super().__init__(session=session or db_session)
+    def __init__(self, session: SESSION_VAR) -> None:
+        super().__init__(session=session)
 
     @staticmethod
     def serialize_value(value: Any, value_type: str) -> str | None:
