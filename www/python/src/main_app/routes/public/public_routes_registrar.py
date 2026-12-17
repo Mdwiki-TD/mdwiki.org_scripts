@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import Blueprint, Flask
+from flask import Flask
 
 from ...jobs_workers.workers_lists import jobs_data_public
 from ...templates_markups import NavigationBar
