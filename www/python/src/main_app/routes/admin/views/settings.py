@@ -20,7 +20,7 @@ from werkzeug.datastructures import ImmutableMultiDict
 from ....database import db_session
 from ....database.services import SettingsDbService
 from ....decorators import admin_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -162,22 +162,17 @@ class SettingsUpdateView(SettingsFuncs, BaseMethodView):
         return redirect(url_for("admin_panel.settings.dashboard"))
 
 
-class SettingsRoutes:
+class SettingsRoutes(BaseViewsRegistrar):
     """Settings routes registrar using class-based views."""
 
     NAME = "settings"
     URL_PREFIX = "/settings"
 
-    @classmethod
-    def register(cls, bp: Blueprint) -> None:
-        """Register the dashboard, create and update endpoints."""
-        view_funcs = [
-            SettingsDashboardView,
-            SettingsCreateView,
-            SettingsUpdateView,
-        ]
-        for x in view_funcs:
-            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
+    view_funcs = [
+        SettingsDashboardView,
+        SettingsCreateView,
+        SettingsUpdateView,
+    ]
 
 
 __all__ = [

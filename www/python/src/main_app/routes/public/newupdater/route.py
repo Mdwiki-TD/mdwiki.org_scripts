@@ -10,7 +10,7 @@ from flask.typing import ResponseReturnValue
 
 from ....app_services.newupdater_service import NewUpdaterService
 from ....decorators import oauth_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +126,7 @@ class NewUpdaterIndexView(BaseMethodView):
         )
 
 
-class NewUpdaterRoutes:
+class NewUpdaterRoutes(BaseViewsRegistrar):
     """Route registrar binding the newupdater MethodViews to a Blueprint."""
 
     NAME = "newupdater"
