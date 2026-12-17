@@ -129,6 +129,9 @@ class NewUpdaterIndexView(MethodView):
 class NewUpdaterRoutes:
     """Route registrar binding the newupdater MethodViews to a Blueprint."""
 
+    NAME = "newupdater"
+    URL_PREFIX = "/newupdater"
+
     @classmethod
     def register(cls, bp: Blueprint) -> None:
         """Register the worker, auto-save, dispatch and index views on the blueprint."""

@@ -21,6 +21,9 @@ def _normalize_title(raw: str) -> str:
 class FixRedView(MethodView):
     """View to render the redirect-fixer form and to process a submitted title."""
 
+    NAME = "fixred"
+    URL_PREFIX = "/fixred"
+
     def get(self) -> ResponseReturnValue:
         """Render the fix-redirects form for the optional title query argument."""
         title = _normalize_title(request.args.get("title", ""))

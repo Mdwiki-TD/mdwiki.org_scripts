@@ -9,7 +9,7 @@ from flask import Blueprint, Flask
 from ...jobs_workers.workers_lists import jobs_data_public
 from ...templates_markups import NavigationBar
 from ...templates_markups.navbar_list import main_nav_list
-from ..objects import RouteModule
+from ..base import RouteModule
 from .newupdater.route import NewUpdaterRoutes
 from .shared_jobs_registrar import SharedJobRoutesRegistrar
 from .views import (
@@ -23,8 +23,8 @@ PUBLIC_ROUTE_MODULES: list[RouteModule] = [
     RouteModule.from_class(MainView),
     RouteModule.from_class(AuthView),
     RouteModule.from_class(ProfileView),
-    RouteModule(FixRedView, "fixred", "/fixred"),
-    RouteModule(NewUpdaterRoutes, "newupdater", "/newupdater"),
+    RouteModule.from_class(FixRedView),
+    RouteModule.from_class(NewUpdaterRoutes),
     RouteModule(
         route_cls=SharedJobRoutesRegistrar,
         name="public_jobs",
@@ -54,12 +54,7 @@ class PublicRouteRegister:
         app.context_processor(cls.inject_navbar)
 
         for module in PUBLIC_ROUTE_MODULES:
-            bp = Blueprint(module.name, __name__, url_prefix=module.url_prefix)
-
-            instance = module.route_cls()
-            instance.register(bp, **module.extra_kwargs)
-
-            app.register_blueprint(bp)
+            app.register_blueprint(module.create_bp())
 
 
 __all__ = [
