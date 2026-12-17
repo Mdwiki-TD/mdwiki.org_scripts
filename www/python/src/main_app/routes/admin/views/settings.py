@@ -1,4 +1,4 @@
-"""Admin-only routes for managing application settings, built on MethodView."""
+"""Admin-only routes for managing application settings, built on BaseMethodView."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ import re
 from typing import Any
 
 from flask import (
-    Blueprint,
     flash,
     redirect,
     render_template,
