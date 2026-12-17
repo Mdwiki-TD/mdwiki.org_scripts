@@ -6,7 +6,6 @@ import logging
 from typing import Any
 
 from flask import (
-    Blueprint,
     flash,
     redirect,
     render_template,
@@ -14,17 +13,17 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 
 from ....database import db_session
 from ....database.exceptions import RecordNotFoundError
 from ....database.services import UsersDbService
 from ....decorators import admin_required
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
 
-class HelperView(MethodView):
+class HelperView(BaseMethodView):
     def __init__(self) -> None:
         self.user_service = UsersDbService(session=db_session)
 
@@ -105,22 +104,17 @@ class UpdateCanRunBgJobsView(HelperView):
         return redirect(url_for("admin_panel.users.dashboard"))
 
 
-class UsersRoutes:
+class UsersRoutes(BaseViewsRegistrar):
     """User management routes registrar using class-based views."""
 
     NAME = "users"
     URL_PREFIX = "/users"
 
-    @classmethod
-    def register(cls, bp: Blueprint) -> None:
-        """Register the dashboard and the two permission-toggle endpoints."""
-        view_funcs = [
-            UsersDashboardView,
-            UpdateCanRunJobsView,
-            UpdateCanRunBgJobsView,
-        ]
-        for x in view_funcs:
-            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
+    view_funcs = [
+        UsersDashboardView,
+        UpdateCanRunJobsView,
+        UpdateCanRunBgJobsView,
+    ]
 
 
 __all__ = [

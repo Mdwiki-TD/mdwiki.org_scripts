@@ -72,7 +72,7 @@ class ArchiveTodayWorker(BaseObjectsJobWorker[SharedworkerObject]):
             info = UpdaterOutcome(title=title)
             self._process_one(info)
 
-            self.update_status(info)
+            self.result.update_status(info)
 
             if info.status == "updated" and self.check_cancel_db_periodic():
                 break

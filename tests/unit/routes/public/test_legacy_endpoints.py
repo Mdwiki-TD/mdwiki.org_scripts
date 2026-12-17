@@ -46,7 +46,7 @@ class TestEndpointNames:
             assert url_for("auth.login") == "/login"
             assert url_for("auth.callback") == "/callback"
             assert url_for("auth.logout") == "/logout"
-            assert url_for("profile.dashboard") == "/profile/"
+            assert url_for("profile.dashboard_main") == "/profile/"
 
 
 @pytest.mark.usefixtures("mock_app")

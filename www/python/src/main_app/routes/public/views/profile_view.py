@@ -2,22 +2,24 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, flash, render_template
-from flask.views import MethodView
+from flask import flash, render_template
 
 from ....core.auth.current_user_resolver import CurrentUserResolver
 from ....database import db_session
 from ....database.services import JobsDbService, UserJobsStats
 from ....jobs_workers.workers_lists import jobs_data_public
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
 
-class ProfileView(MethodView):
+class UserProfileView(BaseMethodView):
     """View to handle rendering user profile dashboard and statistics."""
 
-    NAME = "profile"
-    URL_PREFIX = "/profile"
+    VIEW_PATHS = [
+        ("dashboard_main", "/"),
+        ("dashboard", "/<string:user_name>"),
+    ]
 
     def __init__(self) -> None:
         self.jobs_service = JobsDbService(session=db_session)
@@ -58,12 +60,14 @@ class ProfileView(MethodView):
             jobs_data_public=list(jobs_data_public.keys()),
         )
 
-    @classmethod
-    def register(cls, bp: Blueprint) -> None:
-        """Register profile routes on the provided blueprint."""
-        view = cls.as_view("dashboard")
-        bp.add_url_rule("/", view_func=view, methods=["GET"])
-        bp.add_url_rule("/<string:user_name>", view_func=view, methods=["GET"])
+
+class ProfileView(BaseViewsRegistrar):
+    NAME = "profile"
+    URL_PREFIX = "/profile"
+
+    view_funcs = [
+        UserProfileView,
+    ]
 
 
 __all__ = [

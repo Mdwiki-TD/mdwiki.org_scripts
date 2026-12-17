@@ -8,7 +8,6 @@ import logging
 from typing import Any
 
 from flask import (
-    Blueprint,
     flash,
     redirect,
     render_template,
@@ -16,17 +15,17 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 
 from ....database import db_session
 from ....database.exceptions import DuplicateRecordError, UserNotFoundError
 from ....database.services import AdminDbService
 from ....decorators import admin_required
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
 
-class BaseView(MethodView):
+class BaseView(BaseMethodView):
     def __init__(self) -> None:
         self.service = AdminDbService(session=db_session)
 
@@ -167,23 +166,19 @@ class DeleteAdminView(BaseView):
         return redirect(url_for("admin_panel.admins.dashboard"))
 
 
-class AdminView:
+class AdminView(BaseViewsRegistrar):
     """Admin management routes registrar using Class-Based Views."""
 
     NAME = "admins"
     URL_PREFIX = "/admins"
 
-    @classmethod
-    def register(cls, bp: Blueprint) -> None:
-        view_funcs = [
-            AdminDashboardView,
-            AddAdminView,
-            ActivateAdminView,
-            DeactivateAdminView,
-            DeleteAdminView,
-        ]
-        for x in view_funcs:
-            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
+    view_funcs = [
+        AdminDashboardView,
+        AddAdminView,
+        ActivateAdminView,
+        DeactivateAdminView,
+        DeleteAdminView,
+    ]
 
 
 __all__ = [

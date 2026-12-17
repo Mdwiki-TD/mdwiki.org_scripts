@@ -89,12 +89,12 @@ class TestSetup:
     @pytest.fixture(autouse=True)
     def setup(self, sqlite_db_session) -> None:
         self.sqlite_db_session = sqlite_db_session
-        self.job_service = JobsDbService(session=sqlite_db_session)
+        self.jobs_service = JobsDbService(session=sqlite_db_session)
 
     def _seed_job(self, mock_app, job_type=VALID_JOB_TYPE, username="JobUser"):
         """Create a job record and return its ID."""
         with mock_app.app_context():
-            job = self.job_service.create_job(job_type, username)
+            job = self.jobs_service.create_job(job_type, username)
             return job.id
 
 
@@ -377,7 +377,7 @@ class TestDeleteJob(TestSetup):
 
         with mock_app.app_context():
             with pytest.raises(LookupError):
-                self.job_service.get_job(job_id, VALID_JOB_TYPE)
+                self.jobs_service.get_job(job_id, VALID_JOB_TYPE)
 
     def test_delete_nonexistent_job(self, mock_app, test_client):
         """Deleting a non-existent job should not error."""
@@ -407,7 +407,7 @@ class TestJobsRouteIntegration(TestSetup):
 
         # Create job in DB
         with mock_app.app_context():
-            job = self.job_service.create_job(VALID_JOB_TYPE, "LifecycleUser")
+            job = self.jobs_service.create_job(VALID_JOB_TYPE, "LifecycleUser")
             job_id = job.id
 
         # View detail
@@ -424,23 +424,23 @@ class TestJobsRouteIntegration(TestSetup):
 
         # Verify cancelled in DB
         with mock_app.app_context():
-            assert self.job_service.is_job_cancelled(job_id) is True
+            assert self.jobs_service.is_job_cancelled(job_id) is True
 
     def test_multiple_jobs_listed_by_type(self, mock_app, test_client):
         """Multiple jobs of the same type should all appear in the list."""
 
         _seed_user(self.sqlite_db_session, mock_app)
         with mock_app.app_context():
-            job1 = self.job_service.create_job(VALID_JOB_TYPE, "JobUser")
-            self.job_service.update_job_status(job1.id, "running", job_type=VALID_JOB_TYPE)
-            self.job_service.update_job_status(job1.id, "completed", job_type=VALID_JOB_TYPE)
-            self.job_service.create_job(VALID_JOB_TYPE, "JobUser")
-            self.job_service.create_job(ANOTHER_VALID_JOB_TYPE, "JobUser")
+            job1 = self.jobs_service.create_job(VALID_JOB_TYPE, "JobUser")
+            self.jobs_service.update_job_status(job1.id, "running", job_type=VALID_JOB_TYPE)
+            self.jobs_service.update_job_status(job1.id, "completed", job_type=VALID_JOB_TYPE)
+            self.jobs_service.create_job(VALID_JOB_TYPE, "JobUser")
+            self.jobs_service.create_job(ANOTHER_VALID_JOB_TYPE, "JobUser")
 
         with mock_app.app_context():
-            fixref_jobs = self.job_service.list_jobs(limit=100, job_type=VALID_JOB_TYPE)
-            redirect_jobs = self.job_service.list_jobs(limit=100, job_type=ANOTHER_VALID_JOB_TYPE)
-            all_jobs = self.job_service.list_jobs(limit=100)
+            fixref_jobs = self.jobs_service.list_jobs(limit=100, job_type=VALID_JOB_TYPE)
+            redirect_jobs = self.jobs_service.list_jobs(limit=100, job_type=ANOTHER_VALID_JOB_TYPE)
+            all_jobs = self.jobs_service.list_jobs(limit=100)
 
         assert len(fixref_jobs) == 2
         assert len(redirect_jobs) == 1
@@ -454,10 +454,10 @@ class TestJobsRouteIntegration(TestSetup):
         _login_user(test_client, owner_uid, username="Owner")
 
         with mock_app.app_context():
-            job1 = self.job_service.create_job(VALID_JOB_TYPE, "Owner")
-            self.job_service.update_job_status(job1.id, "running", job_type=VALID_JOB_TYPE)
-            self.job_service.update_job_status(job1.id, "completed", job_type=VALID_JOB_TYPE)
-            job2 = self.job_service.create_job(VALID_JOB_TYPE, "Owner")
+            job1 = self.jobs_service.create_job(VALID_JOB_TYPE, "Owner")
+            self.jobs_service.update_job_status(job1.id, "running", job_type=VALID_JOB_TYPE)
+            self.jobs_service.update_job_status(job1.id, "completed", job_type=VALID_JOB_TYPE)
+            job2 = self.jobs_service.create_job(VALID_JOB_TYPE, "Owner")
             job1_id = job1.id
             job2_id = job2.id
 
@@ -471,7 +471,7 @@ class TestJobsRouteIntegration(TestSetup):
             )
 
         with mock_app.app_context():
-            remaining = self.job_service.list_jobs(limit=100, job_type=VALID_JOB_TYPE)
+            remaining = self.jobs_service.list_jobs(limit=100, job_type=VALID_JOB_TYPE)
             remaining_ids = [j.id for j in remaining]
             assert job1_id not in remaining_ids
             assert job2_id in remaining_ids
