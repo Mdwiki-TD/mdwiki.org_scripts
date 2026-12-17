@@ -83,8 +83,8 @@ class MainView:
     NAME = "main"
     URL_PREFIX = ""
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register main URL rules on the provided blueprint."""
         view_funcs = [
             IndexView,

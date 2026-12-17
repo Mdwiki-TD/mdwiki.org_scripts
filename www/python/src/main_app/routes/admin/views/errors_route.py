@@ -221,8 +221,8 @@ class CheckErrorsView:
     NAME = "errors"
     URL_PREFIX = "/errors"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register error checking URL rules on the provided blueprint."""
         view = ErrorDashboardView.as_view("dashboard")
 

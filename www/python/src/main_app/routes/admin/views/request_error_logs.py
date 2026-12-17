@@ -143,8 +143,8 @@ class CheckErrorLogsView:
     NAME = "error_logs"
     URL_PREFIX = "/error-logs"
 
-    @staticmethod
-    def register(bp: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp: Blueprint) -> None:
         """Register error logs URL rules on the provided blueprint."""
         bp.add_url_rule("/", view_func=ErrorLogsView.as_view("error_logs"))
         bp.add_url_rule("/statistics", view_func=ErrorLogsStatisticsView.as_view("error_logs_statistics"))
