@@ -17,7 +17,6 @@ from flask import (
     url_for,
 )
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 from flask.wrappers import Response
 from flask_wtf import FlaskForm
 
@@ -34,6 +33,7 @@ from ...jobs.jobs_files_service import JobFilesService
 from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
 from ...jobs.jobs_lifetime.jobs_starter import JobStarter
 from ...jobs.objects import JobData
+from ..base import BaseMethodView
 from .datatable_ajax_helper import DataTableAjaxHelper
 from .routes_utils import RequestContextHelper
 
@@ -275,7 +275,7 @@ class SharedJobRoutes:
         )
 
 
-class BaseJobView(MethodView):
+class BaseJobView(BaseMethodView):
     """Base MethodView providing access to job data configuration and helper methods."""
 
     def __init__(

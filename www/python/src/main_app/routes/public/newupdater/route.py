@@ -7,10 +7,10 @@ from urllib.parse import unquote
 
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 
 from ....app_services.newupdater_service import NewUpdaterService
 from ....decorators import oauth_required
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ def _parse_title(title: str) -> str:
     return title
 
 
-class NewUpdaterBaseView(MethodView):
+class NewUpdaterBaseView(BaseMethodView):
     """Base view holding the shared render/process logic for the updater views."""
 
     def _render_outcome(self, title: str, save: bool) -> str:
@@ -112,7 +112,7 @@ class NewUpdaterUpdateView(NewUpdaterBaseView):
         return redirect(url_for("newupdater.worker", title=title))
 
 
-class NewUpdaterIndexView(MethodView):
+class NewUpdaterIndexView(BaseMethodView):
     """Render the updater landing page (public — no login required)."""
 
     def get(self) -> str:

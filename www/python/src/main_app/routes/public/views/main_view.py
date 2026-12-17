@@ -10,18 +10,18 @@ from flask import (
     render_template,
     send_from_directory,
 )
-from flask.views import MethodView
 from flask.wrappers import Response
 
 from ....jobs_workers.public_jobs_workers.workers_list_public import (
     jobs_data_for_all_pages,
     jobs_data_one_page,
 )
+from ...base import BaseMethodView
 
 logger = logging.getLogger(__name__)
 
 
-class IndexView(MethodView):
+class IndexView(BaseMethodView):
     """View to handle requests for the main application landing page."""
 
     VIEW_NAME = "index"
@@ -36,7 +36,7 @@ class IndexView(MethodView):
         )
 
 
-class FaviconView(MethodView):
+class FaviconView(BaseMethodView):
     """View to serve the application favicon."""
 
     VIEW_NAME = "favicon"
@@ -51,7 +51,7 @@ class FaviconView(MethodView):
         )
 
 
-class MainHealthView(MethodView):
+class MainHealthView(BaseMethodView):
     """Health check endpoint for load balancers and monitoring."""
 
     VIEW_NAME = "healthz"
@@ -62,7 +62,7 @@ class MainHealthView(MethodView):
         return {"status": "ok"}, 200
 
 
-class MainToolinfoView(MethodView):
+class MainToolinfoView(BaseMethodView):
     """Serve the Toolhub metadata file (toolinfo.json)."""
 
     VIEW_NAME = "toolinfo"

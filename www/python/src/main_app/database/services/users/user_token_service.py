@@ -109,6 +109,7 @@ class UserTokenDbService(CRUDService[UserTokenRecord]):
         return token, bool(active_admin)
 
     def get_authenticated_user_context(self, user_id: int) -> AUTHENTICATED_RESULT:
+
         @retry_on_db_disconnect(session=self.session)
         def with_retry():
             return self._get_authenticated_user_context(user_id)

@@ -6,9 +6,9 @@ import logging
 
 from flask import Blueprint, flash, g, render_template, request
 from flask.typing import ResponseReturnValue
-from flask.views import MethodView
 
 from ....decorators import oauth_required
+from ...base import BaseMethodView
 from ..routes_services import fixred_one
 
 logger = logging.getLogger(__name__)
@@ -18,7 +18,7 @@ def _normalize_title(raw: str) -> str:
     return (raw or "").replace("_", " ").strip()
 
 
-class FixRedView(MethodView):
+class FixRedView(BaseMethodView):
     """View to render the redirect-fixer form and to process a submitted title."""
 
     NAME = "fixred"
