@@ -32,7 +32,7 @@ class CryptoService:
         try:
             self._fernet = Fernet(key_bytes)
         except ValueError as exc:
-            logger.error("Invalid Fernet key: %s", exc)
+            logger.error("Invalid Fernet key (OAUTH_ENCRYPTION_KEY): %s", exc)
             raise
 
     def generate_key(self) -> str:

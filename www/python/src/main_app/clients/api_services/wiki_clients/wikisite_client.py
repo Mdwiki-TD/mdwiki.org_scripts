@@ -35,14 +35,25 @@ class WikiSiteClient:
     def __init__(
         self,
         app_settings: Settings | None = None,
+        crypto_service: CryptoService | None = None,
     ) -> None:
         self.app_settings = app_settings or Settings.load()
+        self.crypto_service = crypto_service
 
-    def _get_user_site(self, wiki_domain: str, user: dict[str, Any] | None) -> Site | None:
+        self.user_agent = self.app_settings.other.user_agent
+        self.consumer_key = self.app_settings.oauth.consumer_key
+        self.consumer_secret = self.app_settings.oauth.consumer_secret
+
+    def _get_user_site(
+        self,
+        wiki_domain: str,
+        user: dict[str, Any] | None,
+        force_login: bool = True,
+    ) -> Site | None:
         if user is None:
             return None
 
-        if not self.app_settings.oauth:
+        if not self.consumer_key or not self.consumer_secret:
             logger.warning("MediaWiki OAuth consumer not configured")
             return None
 
@@ -52,19 +63,25 @@ class WikiSiteClient:
         if not access_token or not access_secret:
             return None
 
-        crypto_service = CryptoService()
+        crypto_service = self.crypto_service or CryptoService(app_settings=self.app_settings)
 
         try:
             _access_key = crypto_service.decrypt(access_token)
             _access_secret = crypto_service.decrypt(access_secret)
+        except ValueError:
+            logger.error("Failed to decrypt access token")
+            return None
+
+        try:
             site = Site(
                 wiki_domain,
                 scheme="https",
-                clients_useragent=self.app_settings.other.user_agent,
-                consumer_token=self.app_settings.oauth.consumer_key,
-                consumer_secret=self.app_settings.oauth.consumer_secret,
+                clients_useragent=self.user_agent,
+                consumer_token=self.consumer_key,
+                consumer_secret=self.consumer_secret,
                 access_token=_access_key,
                 access_secret=_access_secret,
+                force_login=force_login,
             )
         except requests.exceptions.ReadTimeout as exc:  # pragma: no cover - network interaction
             logger.error(f"Failed to build OAuth site, {str(exc)}")
@@ -77,16 +94,13 @@ class WikiSiteClient:
             return None
         return site
 
-    def get_cronjob_site(self, domain: str | None = None) -> Site | None:
-
-        if domain is None:
-            domain = self.app_settings.other.wiki_domain
+    def get_cronjob_site(self, domain) -> Site | None:
 
         try:
             site = Site(
                 domain,
                 scheme="https",
-                clients_useragent=self.app_settings.other.user_agent,
+                clients_useragent=self.user_agent,
                 force_login=False,
             )
         except requests.exceptions.ReadTimeout as exc:  # pragma: no cover - network interaction

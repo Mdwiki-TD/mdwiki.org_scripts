@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 from unittest.mock import MagicMock, patch
+from cryptography.fernet import Fernet
 
 import pytest
 from src.main_app.clients.api_services.wiki_clients.wikisite_client import (
@@ -103,17 +104,19 @@ class TestGetUserSite:
         assert site is None
 
 
-@patch("src.main_app.clients.api_services.wiki_clients.wikisite_client.Settings.load")
 @patch("src.main_app.clients.api_services.wiki_clients.wikisite_client.Site")
 @patch("src.main_app.clients.api_services.wiki_clients.wikisite_client.CryptoService.decrypt")
-def test_get_user_site(mock_decrypt, mock_site, mock_settings, mock_app):
+def test_get_user_site(mock_decrypt, mock_site, mock_app):
+    mock_settings = MagicMock()
     mock_settings.oauth = MagicMock()
+    mock_settings.oauth.encryption_key = Fernet.generate_key().decode("utf-8")
     mock_settings.other = MagicMock()
+
     mock_decrypt.side_effect = lambda x: x.decode() if isinstance(x, bytes) else x
 
     user = {"access_token": b"token", "access_secret": b"secret"}
 
-    site = WikiSiteClient().get_user_site("test.wikipedia.org", user)
+    site = WikiSiteClient(app_settings=mock_settings).get_user_site("test.wikipedia.org", user)
     assert site is not None
     mock_site.assert_called_once()
 
