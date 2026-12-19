@@ -6,7 +6,7 @@ import logging
 
 from cryptography.fernet import Fernet, InvalidToken
 
-from ..config import Settings, get_settings
+from ..config import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ class CryptoService:
         self,
         app_settings: Settings | None = None,
     ) -> None:
-        app_settings = app_settings or get_settings()
+        app_settings = app_settings or Settings.load()
         if not app_settings.oauth or not app_settings.oauth.encryption_key:
             raise RuntimeError("OAUTH_ENCRYPTION_KEY must be configured before using the crypto helpers")
 

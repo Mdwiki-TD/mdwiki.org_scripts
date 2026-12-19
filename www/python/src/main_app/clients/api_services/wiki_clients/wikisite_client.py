@@ -9,7 +9,7 @@ from typing import Any
 import requests
 from mwclient.client import Site
 
-from ....config import Settings, get_settings
+from ....config import Settings
 from ....core.crypto import CryptoService
 
 logger = logging.getLogger(__name__)
@@ -36,7 +36,7 @@ class WikiSiteClient:
         self,
         app_settings: Settings | None = None,
     ) -> None:
-        self.app_settings = app_settings or get_settings()
+        self.app_settings = app_settings or Settings.load()
 
     def _get_user_site(self, wiki_domain: str, user: dict[str, Any] | None) -> Site | None:
         if user is None:

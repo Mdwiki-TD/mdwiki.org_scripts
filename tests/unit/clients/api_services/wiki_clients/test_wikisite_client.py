@@ -103,7 +103,7 @@ class TestGetUserSite:
         assert site is None
 
 
-@patch("src.main_app.clients.api_services.wiki_clients.wikisite_client.get_settings")
+@patch("src.main_app.clients.api_services.wiki_clients.wikisite_client.Settings.load")
 @patch("src.main_app.clients.api_services.wiki_clients.wikisite_client.Site")
 @patch("src.main_app.clients.api_services.wiki_clients.wikisite_client.CryptoService.decrypt")
 def test_get_user_site(mock_decrypt, mock_site, mock_settings, mock_app):
