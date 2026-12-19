@@ -16,7 +16,7 @@ from ....jobs_workers.public_jobs_workers.workers_list_public import (
     jobs_data_for_all_pages,
     jobs_data_one_page,
 )
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 
 logger = logging.getLogger(__name__)
 
@@ -77,23 +77,18 @@ class MainToolinfoView(BaseMethodView):
         )
 
 
-class MainView:
+class MainView(BaseViewsRegistrar):
     """Registrar for the main application views."""
 
     NAME = "main"
     URL_PREFIX = ""
 
-    @classmethod
-    def register(cls, bp: Blueprint) -> None:
-        """Register main URL rules on the provided blueprint."""
-        view_funcs = [
-            IndexView,
-            FaviconView,
-            MainHealthView,
-            MainToolinfoView,
-        ]
-        for x in view_funcs:
-            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
+    view_funcs = [
+        IndexView,
+        FaviconView,
+        MainHealthView,
+        MainToolinfoView,
+    ]
 
 
 __all__ = [
