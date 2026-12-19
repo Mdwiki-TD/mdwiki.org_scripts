@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 
 from ..clients.api_services import MwClientPage, WikiSiteClient
-from ..config import Settings, get_settings
+from ..config import Settings
 from ..core.auth.current_user import CurrentUser
 from .named_param import NamedParamEditor
 from .new_updater import med_updater_one
@@ -36,7 +36,7 @@ class NewUpdaterService:
         mw_client_page_cls: type[MwClientPage] | None = None,
         app_settings: Settings | None = None,
     ) -> None:
-        self.app_settings = app_settings or get_settings()
+        self.app_settings = app_settings or Settings.load()
         self.named_param_editor = named_param_editor or NamedParamEditor()
         self.wiki_site_client = wiki_site_client or WikiSiteClient()
         self.mw_client_page_cls = mw_client_page_cls or MwClientPage
