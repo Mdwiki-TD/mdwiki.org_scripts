@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def coerce_encrypted(value: object) -> bytes | None:
+    """Coerce supported token representations into UTF-8 bytes."""
     if value is None:
         return None
     if isinstance(value, bytes):
@@ -49,6 +50,7 @@ class WikiSiteClient:
         wiki_domain: str,
         user: dict[str, Any] | None,
         force_login: bool = True,
+        do_init: bool = True,
     ) -> Site | None:
         if user is None:
             return None
@@ -66,22 +68,23 @@ class WikiSiteClient:
         crypto_service = self.crypto_service or CryptoService(app_settings=self.app_settings)
 
         try:
-            _access_key = crypto_service.decrypt(access_token)
-            _access_secret = crypto_service.decrypt(access_secret)
+            decrypted_key = crypto_service.decrypt(access_token)
+            decrypted_secret = crypto_service.decrypt(access_secret)
         except ValueError:
             logger.error("Failed to decrypt access token")
             return None
 
         try:
-            site = Site(
+            return Site(
                 wiki_domain,
                 scheme="https",
                 clients_useragent=self.user_agent,
                 consumer_token=self.consumer_key,
                 consumer_secret=self.consumer_secret,
-                access_token=_access_key,
-                access_secret=_access_secret,
+                access_token=decrypted_key,
+                access_secret=decrypted_secret,
                 force_login=force_login,
+                do_init=do_init,
             )
         except requests.exceptions.ReadTimeout as exc:  # pragma: no cover - network interaction
             logger.error(f"Failed to build OAuth site, {str(exc)}")
@@ -92,12 +95,11 @@ class WikiSiteClient:
         except Exception as exc:  # pragma: no cover - network interaction
             logger.exception("Failed to build OAuth site", exc_info=exc)
             return None
-        return site
 
-    def get_cronjob_site(self, domain) -> Site | None:
-
+    def get_cronjob_site(self, domain: str) -> Site | None:
+        """Build an unauthenticated MediaWiki client for background jobs."""
         try:
-            site = Site(
+            return Site(
                 domain,
                 scheme="https",
                 clients_useragent=self.user_agent,
@@ -112,11 +114,13 @@ class WikiSiteClient:
         except Exception as exc:  # pragma: no cover - network interaction
             logger.exception("Failed to build OAuth site", exc_info=exc)
             return None
-        return site
+
+    def _cron_job_enabled(self) -> bool:
+        return os.getenv("CRON_JOB", "false").lower() == "true"
 
     def get_user_site(self, wiki_domain: str, user: dict[str, Any] | None) -> Site | None:
-        is_cron_job = os.getenv("CRON_JOB", "false").lower() == "true"
-        if is_cron_job or (user and user.get("username") == "Background job"):
+        """Return an OAuth-authenticated site, or a cronjob site when applicable."""
+        if self._cron_job_enabled() or (user and user.get("username") == "Background job"):
             return self.get_cronjob_site(wiki_domain)
 
         return self._get_user_site(wiki_domain, user)
@@ -124,4 +128,5 @@ class WikiSiteClient:
 
 __all__ = [
     "WikiSiteClient",
+    "coerce_encrypted",
 ]

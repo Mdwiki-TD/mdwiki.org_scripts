@@ -52,7 +52,6 @@ class SessionConfig:
     request_secret_key: str
 
     @classmethod
-    @lru_cache(maxsize=1)
     def load(cls) -> SessionConfig:
         return cls(
             state_key=os.getenv("STATE_SESSION_KEY", "oauth_state_nonce"),
@@ -71,7 +70,6 @@ class OAuthConfig:
     encryption_key: str | None
 
     @classmethod
-    @lru_cache(maxsize=1)
     def load(cls) -> OAuthConfig:
         """
         Loads OAuth settings and validates them if enabled.
@@ -110,7 +108,6 @@ class CookieConfig:
     samesite: str
 
     @classmethod
-    @lru_cache(maxsize=1)
     def load(cls) -> CookieConfig:
         session_cookie_secure = _env_bool("SESSION_COOKIE_SECURE", default=True)
         session_cookie_httponly = _env_bool("SESSION_COOKIE_HTTPONLY", default=True)
@@ -142,7 +139,6 @@ class OtherConfig:
         return f"https://{self.wiki_domain}"
 
     @classmethod
-    @lru_cache(maxsize=1)
     def load(cls) -> OtherConfig:
         # CSRF token lifetime (in seconds). Default 3600 (1 hour).
         # Set to 0 or None to disable expiration (not recommended for production).
@@ -183,7 +179,6 @@ class JobsConfig:
     toolforge_job_script: str = "~/scripts/flask_cmd.sh"
 
     @classmethod
-    @lru_cache(maxsize=1)
     def load(cls) -> JobsConfig:
         # Background job runner sizing.
         jobs_max_workers = max(1, _env_int("JOBS_MAX_WORKERS", 2))
@@ -224,7 +219,6 @@ class Paths:
     # ------------------------------------------------------------------
 
     @classmethod
-    @lru_cache(maxsize=1)
     def load(cls) -> Paths:
         """
         Compute the filesystem paths the application will use.
@@ -257,7 +251,6 @@ class CorsConfig:
     allowed_domains: list[str]
 
     @classmethod
-    @lru_cache(maxsize=1)
     def load(cls) -> CorsConfig:
         # Load CORS configuration
         cors_domains_str = os.getenv("CORS_ALLOWED_DOMAINS", "")
@@ -285,7 +278,6 @@ class SecurityConfig:
     secret_key_fallbacks: tuple[str, ...]  # Fallback secret keys for rotation
 
     @classmethod
-    @lru_cache(maxsize=1)
     def load(cls) -> SecurityConfig:
         """
         Load security configuration (Flask 3.1+ features)
