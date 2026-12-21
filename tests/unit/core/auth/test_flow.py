@@ -184,7 +184,8 @@ def test_start_login_raises_returns_failure(
         result = service.start_login()
 
     assert result.success is False
-    assert result.messages[0] == ("Failed to initiate OAuth login", "danger")
+    assert result.error_message == "Failed to initiate OAuth login"
+    assert result.flash_category == "danger"
 
 
 # ----------------------------------------------------------------------
@@ -287,7 +288,8 @@ def test_complete_callback_state_verification_failures(
         result = service.complete_callback(request_args=args, post_login_redirect="/")
 
         assert result.success is False
-        assert result.messages[0] == (expected_msg, "danger")
+        assert result.error_message == expected_msg
+        assert result.flash_category == "danger"
 
 
 @pytest.mark.parametrize(
@@ -320,7 +322,8 @@ def test_complete_callback_missing_token_or_verifier(
         result = service.complete_callback(request_args=args, post_login_redirect="/")
 
         assert result.success is False
-        assert result.messages[0] == ("Invalid OAuth verifier", "danger")
+        assert result.error_message == "Invalid OAuth verifier"
+        assert result.flash_category == "danger"
 
 
 def test_complete_callback_fetch_access_token_oauth_callback_error(
@@ -330,6 +333,7 @@ def test_complete_callback_fetch_access_token_oauth_callback_error(
 ) -> None:
     mocks["oauth_service"].fetch_access_token.side_effect = OAuthCallbackError(
         "Token exchange rejected",
+        flash_category="warning",
     )
 
     with mock_app.test_request_context("/"):
@@ -343,7 +347,8 @@ def test_complete_callback_fetch_access_token_oauth_callback_error(
         )
 
         assert result.success is False
-        assert result.messages[0] == ("Token exchange rejected", "danger")
+        assert result.error_message == "Token exchange rejected"
+        assert result.flash_category == "warning"
 
 
 def test_complete_callback_fetch_access_token_unexpected_error(
@@ -364,7 +369,8 @@ def test_complete_callback_fetch_access_token_unexpected_error(
         )
 
         assert result.success is False
-        assert result.messages[0] == ("OAuth login failed. Please try again.", "danger")
+        assert result.error_message == "OAuth login failed. Please try again."
+        assert result.flash_category == "danger"
 
 
 def test_complete_callback_identify_errors(
@@ -383,7 +389,8 @@ def test_complete_callback_identify_errors(
             post_login_redirect="/",
         )
         assert res_id_err.success is False
-        assert res_id_err.messages[0] == ("Failed to verify OAuth identity", "danger")
+        assert res_id_err.error_message == "Failed to verify OAuth identity"
+        assert res_id_err.flash_category == "danger"
 
     with mock_app.test_request_context("/"):
         session["oauth_state_nonce"] = "nonce-2"
@@ -392,13 +399,15 @@ def test_complete_callback_identify_errors(
 
         mocks["oauth_service"].identify.side_effect = OAuthCallbackError(
             "Callback identity error",
+            flash_category="info",
         )
         res_cb_err = service.complete_callback(
             request_args={"oauth_token": "signed:nonce-2", "oauth_verifier": "ver"},
             post_login_redirect="/",
         )
         assert res_cb_err.success is False
-        assert res_cb_err.messages[0] == ("Callback identity error", "danger")
+        assert res_cb_err.error_message == "Callback identity error"
+        assert res_cb_err.flash_category == "info"
 
 
 def test_complete_callback_missing_username(
@@ -419,7 +428,8 @@ def test_complete_callback_missing_username(
         )
 
         assert result.success is False
-        assert result.messages[0] == ("Missing username in OAuth identity", "danger")
+        assert result.error_message == "Missing username in OAuth identity"
+        assert result.flash_category == "danger"
 
 
 def test_complete_callback_resolve_user_id_failure(
@@ -440,7 +450,8 @@ def test_complete_callback_resolve_user_id_failure(
         )
 
         assert result.success is False
-        assert result.messages[0] == ("Failed to resolve user ID", "danger")
+        assert result.error_message == "Failed to resolve user ID"
+        assert result.flash_category == "danger"
 
 
 def test_complete_callback_save_or_load_token_failure(
@@ -460,7 +471,8 @@ def test_complete_callback_save_or_load_token_failure(
             post_login_redirect="/",
         )
         assert res_save.success is False
-        assert res_save.messages[0] == ("Failed to save user credentials", "danger")
+        assert res_save.error_message == "Failed to save user credentials"
+        assert res_save.flash_category == "danger"
 
     # Case B: save_token succeeds, get_authenticated_user returns None
     mocks["token_manager"].save_token.return_value = SimpleNamespace(id=1)
@@ -475,7 +487,8 @@ def test_complete_callback_save_or_load_token_failure(
             post_login_redirect="/",
         )
         assert res_load.success is False
-        assert res_load.messages[0] == ("Failed to load user credentials", "danger")
+        assert res_load.error_message == "Failed to load user credentials"
+        assert res_load.flash_category == "danger"
 
 
 # ----------------------------------------------------------------------
@@ -502,8 +515,8 @@ def test_logout_with_session_uid(
             index_url="/home",
         )
 
-        assert result.messages[0] == ("You have been logged out successfully.", "success")
-        assert result.response is not None
+        assert result.message == "You have been logged out successfully."
+        assert result.flash_category == "info"
         assert result.response.status_code == 302
         assert result.response.headers["Location"] == "/home"
         assert g._current_user is None
@@ -527,7 +540,8 @@ def test_logout_extracts_uid_from_cookie_when_session_uid_missing(
             index_url="/",
         )
 
-        assert result.messages[0] == ("You have been logged out successfully.", "success")
+        assert result.message == "You have been logged out successfully."
+        assert result.flash_category == "info"
         mocks["token_signer"].extract_user_id.assert_called_once_with("signed_uid:42")
         mocks["token_manager"].delete_token.assert_called_once_with(42)
 
@@ -546,7 +560,8 @@ def test_logout_without_uid_clears_session_only(
             index_url="/",
         )
 
-        assert result.messages[0] == ("Session cleared.", "success")
+        assert result.message == "Session cleared."
+        assert result.flash_category == "info"
         mocks["token_manager"].delete_token.assert_not_called()
 
 
@@ -564,5 +579,6 @@ def test_logout_delete_token_error_sets_danger_flash(
             index_url="/",
         )
 
-        assert result.messages[0] == ("Error while clearing OAuth credentials.", "danger")
+        assert result.message == "Error while clearing OAuth credentials."
+        assert result.flash_category == "danger"
         assert g._current_user is None
