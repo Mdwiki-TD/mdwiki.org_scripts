@@ -13,7 +13,7 @@ from ....app_services.fixref_shared import FixRedirectWorker, RunState
 from ....app_services.shared_classes import UpdaterTextOutcome
 from ....clients.api_services import MediaWikiQueryService, MwClientPage
 from ....clients.api_services.wiki_clients import WikiSiteClient
-from ....config import Settings, get_settings
+from ....config import Settings
 from ....core.auth import CurrentUser
 
 logger = logging.getLogger(__name__)
@@ -33,7 +33,7 @@ class FixRedOneService:
         mw_client_page_cls: type[MwClientPage] | None = None,
         app_settings: Settings | None = None,
     ) -> None:
-        self.app_settings = app_settings or get_settings()
+        self.app_settings = app_settings or Settings.load()
         self.fix_redirect_worker_cls = fix_redirect_worker_cls or FixRedirectWorker
         self.wiki_site_client = wiki_site_client or WikiSiteClient()
         self.mw_client_page_cls = mw_client_page_cls or MwClientPage
