@@ -8,12 +8,13 @@ from flask import Blueprint
 
 from ....app_services.toolforge_views_service.toolforge_jobs_service import JobsPageService
 from ....clients.toolforge.toolforge_jobs_api_service_tests import ToolforgeJobsTestsService
+from ...base import BaseViewsRegistrar
 from .toolforge_jobs_view import ToolforgeJobsView
 
 logger = logging.getLogger(__name__)
 
 
-class ToolforgeTestJobsView:
+class ToolforgeTestJobsView(BaseViewsRegistrar):
     """Registrar class to bind the jobs MethodViews to a Blueprint."""
 
     NAME = "tfj_test"

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import flash, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
 
 from ....app_services.toolforge_views_service import (
@@ -229,28 +229,18 @@ class ToolforgeJobsView(BaseViewsRegistrar):
     NAME = "tfj"
     URL_PREFIX = "/tfj"
 
-    @staticmethod
-    def register(
-        bp: Blueprint,
-        service: JobsPageService | None = None,
-        index_template: str | None = None,
-    ) -> None:
-        """Register jobs URL rules on the provided blueprint."""
-        view_args = (service, index_template)
-        view_funcs = [
-            JobsView,
-            JobDetailView,
-            JobLogsView,
-            JobLogsFileView,
-            EditJobView,
-            JobRestartView,
-            JobDeleteView,
-            CreateJobView,
-            ImagesView,
-            QuotasView,
-        ]
-        for x in view_funcs:
-            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME, *view_args))
+    view_funcs = [
+        JobsView,
+        JobDetailView,
+        JobLogsView,
+        JobLogsFileView,
+        EditJobView,
+        JobRestartView,
+        JobDeleteView,
+        CreateJobView,
+        ImagesView,
+        QuotasView,
+    ]
 
 
 __all__ = [

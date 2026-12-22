@@ -9,7 +9,7 @@ from flask_sqlalchemy import SQLAlchemy
 
 from ...decorators.admin_decorators import admin_guard
 from ...jobs_workers.workers_lists import jobs_data_admins
-from ..base import RouteModule
+from ..base import RegistrarRouteModule
 from ..public.shared_jobs_registrar import SharedJobRoutesRegistrar
 from .admin_panel import AdminPanel
 from .admin_sidebar import create_admin_sidebar
@@ -23,28 +23,31 @@ from .views import (
     UsersRoutes,
 )
 
-ADMIN_ROUTE_MODULES: list[RouteModule] = [
-    RouteModule.from_class(AdminView),
-    RouteModule.from_class(SettingsRoutes),
-    RouteModule.from_class(CheckErrorsView),
-    RouteModule.from_class(ToolforgeJobsView),
-    RouteModule.from_class(CheckErrorLogsView),
-    RouteModule.from_class(UsersRoutes),
-    RouteModule(
-        route_cls=SharedJobRoutesRegistrar,
-        name="jobs",
-        url_prefix="/jobs",
-        extra_kwargs={
-            "jobs_data_infos": jobs_data_admins,
-            "bp_name": "admin_panel.jobs",
-        },
-    ),
+
+class AdminJobsRoutesRegistrar(SharedJobRoutesRegistrar):
+    NAME = "jobs"
+    URL_PREFIX = "/jobs"
+
+    register_extra_kwargs = {
+        "jobs_data_infos": jobs_data_admins,
+        "bp_name": "admin_panel.jobs",
+    }
+
+
+ADMIN_ROUTE_MODULES: list[RegistrarRouteModule] = [
+    RegistrarRouteModule.from_class(AdminView),
+    RegistrarRouteModule.from_class(SettingsRoutes),
+    RegistrarRouteModule.from_class(CheckErrorsView),
+    RegistrarRouteModule.from_class(ToolforgeJobsView),
+    RegistrarRouteModule.from_class(CheckErrorLogsView),
+    RegistrarRouteModule.from_class(UsersRoutes),
+    RegistrarRouteModule.from_class(AdminJobsRoutesRegistrar),
 ]
 
 
 class AdminSubRoutesRegister:
-    @staticmethod
-    def register(bp_admin: Blueprint) -> None:
+    @classmethod
+    def register(cls, bp_admin: Blueprint) -> None:
 
         for module in ADMIN_ROUTE_MODULES:
             bp = module.create_bp()

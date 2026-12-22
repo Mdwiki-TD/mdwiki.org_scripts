@@ -16,16 +16,57 @@ RouteResponse = str | Response | WerkzeugResponse
 logger = logging.getLogger(__name__)
 
 
+@dataclass
+class ViewUrlRuleData:
+    VIEW_NAME: str
+    VIEW_PATH: str
+    defaults: dict[str, Any] = field(default_factory=dict)
+
+
+class BaseMethodView(MethodView):
+    VIEW_NAME: str
+    VIEW_PATH: str
+
+    decorators: list
+
+    # (view_name, view_path), (view_name, view_path, defaults)
+    VIEW_PATHS: list[ViewUrlRuleData] = []
+
+    @staticmethod
+    def _flash_all(messages: list[tuple[str, str]]) -> None:
+        """Flash every message returned by the service."""
+        for text, category in messages:
+            flash(text, category)
+
+    @staticmethod
+    def url_rule(
+        view_name: str,
+        view_path: str,
+        defaults: dict[str, Any] | None = None,
+    ) -> ViewUrlRuleData:
+        """register a ViewUrlRuleData object"""
+        return ViewUrlRuleData(
+            VIEW_NAME=view_name,
+            VIEW_PATH=view_path,
+            defaults=defaults or {},
+        )
+
+
 @dataclass(frozen=True)
-class RouteModule:
+class RegistrarRouteModule:
     route_cls: type
     name: str
     url_prefix: str = ""
-    extra_kwargs: dict[str, Any] = field(default_factory=dict)
+    register_extra_kwargs: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_class(cls, cls_obj) -> RouteModule:
-        return cls(route_cls=cls_obj, name=cls_obj.NAME, url_prefix=cls_obj.URL_PREFIX)
+    def from_class(cls, cls_obj: type[BaseViewsRegistrar]) -> RegistrarRouteModule:
+        return cls(
+            route_cls=cls_obj,
+            name=cls_obj.NAME,
+            url_prefix=cls_obj.URL_PREFIX,
+            register_extra_kwargs=cls_obj.register_extra_kwargs,
+        )
 
     def create_bp(self, import_name: str | None = None) -> Blueprint:
         bp = Blueprint(
@@ -34,24 +75,10 @@ class RouteModule:
             url_prefix=self.url_prefix,
         )
 
-        instance = self.route_cls()
-        instance.register(bp, **self.extra_kwargs)
+        instance: type[BaseViewsRegistrar] = self.route_cls()
+        instance.register(bp)# , **self.register_extra_kwargs)
 
         return bp
-
-
-class BaseMethodView(MethodView):
-    VIEW_NAME: str
-    VIEW_PATH: str
-
-    # (VIEW_NAME, VIEW_PATH)
-    VIEW_PATHS: list[tuple[str, str] | tuple[str, str, dict]] = []
-
-    @staticmethod
-    def _flash_all(messages: list[tuple[str, str]]) -> None:
-        """Flash every message returned by the service."""
-        for text, category in messages:
-            flash(text, category)
 
 
 class BaseViewsRegistrar:
@@ -59,6 +86,8 @@ class BaseViewsRegistrar:
 
     NAME: str = ""
     URL_PREFIX: str = ""
+    register_extra_kwargs: dict[str, Any] = {}
+
     view_funcs: list[type[BaseMethodView]] = []
 
     @classmethod
@@ -66,20 +95,23 @@ class BaseViewsRegistrar:
         """Register the dashboard view and the sidebar context processor."""
         for x in cls.view_funcs:
             if x.VIEW_PATHS:
-                for view_path in x.VIEW_PATHS:
-                    defaults = view_path[2] if len(view_path) == 3 else {}
+                for view in x.VIEW_PATHS:
+                    defaults = view.defaults or {}
                     bp.add_url_rule(
-                        view_path[1],
+                        view.VIEW_PATH,
                         defaults=defaults,
-                        view_func=x.as_view(view_path[0]),
+                        view_func=x.as_view(view.VIEW_NAME, *cls.register_extra_kwargs),
                     )
             else:
-                bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME))
+                bp.add_url_rule(
+                    x.VIEW_PATH,
+                    view_func=x.as_view(x.VIEW_NAME, *cls.register_extra_kwargs),
+                )
 
 
 __all__ = [
     "RouteResponse",
-    "RouteModule",
+    "RegistrarRouteModule",
     "BaseMethodView",
     "BaseViewsRegistrar",
 ]

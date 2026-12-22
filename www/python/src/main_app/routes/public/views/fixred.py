@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, flash, g, render_template, request
+from flask import flash, g, render_template, request
 from flask.typing import ResponseReturnValue
 
 from ....decorators import oauth_required
-from ...base import BaseMethodView
+from ...base import BaseMethodView, BaseViewsRegistrar
 from ..routes_services import fixred_one
 
 logger = logging.getLogger(__name__)
@@ -18,11 +18,15 @@ def _normalize_title(raw: str) -> str:
     return (raw or "").replace("_", " ").strip()
 
 
-class FixRedView(BaseMethodView):
+class FixRedRoute(BaseMethodView):
     """View to render the redirect-fixer form and to process a submitted title."""
 
-    NAME = "fixred"
-    URL_PREFIX = "/fixred"
+    decorators = [oauth_required]
+
+    VIEW_PATHS = [
+        BaseMethodView.url_rule("index", "/"),
+        BaseMethodView.url_rule("fixred_post", "/"),
+    ]
 
     def get(self) -> ResponseReturnValue:
         """Render the fix-redirects form for the optional title query argument."""
@@ -78,28 +82,14 @@ class FixRedView(BaseMethodView):
             save=save,
         )
 
-    @classmethod
-    def register(cls, bp: Blueprint) -> None:
-        """Register the unified view and its legacy POST alias on the blueprint."""
-        # Primary endpoint: one MethodView answering both GET and POST on "/".
-        bp.add_url_rule(
-            "/",
-            view_func=oauth_required(cls.as_view("index")),
-            methods=["GET", "POST"],
-        )
 
-        # ------------------------------------------------------------------
-        # TODO: Backward Compatibility / Temporary Alias
-        # Legacy POST endpoint "fixred_post" merged into FixRedView.post.
-        # templates/fixred_one.html still targets url_for("fixred.fixred_post").
-        # Remove this rule once the template is updated to "fixred.index".
-        # ------------------------------------------------------------------
-        bp.add_url_rule(
-            "/",
-            endpoint="fixred_post",
-            view_func=oauth_required(cls.as_view("fixred_post_legacy")),
-            methods=["POST"],
-        )
+class FixRedView(BaseViewsRegistrar):
+    NAME = "fixred"
+    URL_PREFIX = "/fixred"
+
+    view_funcs = [
+        FixRedRoute,
+    ]
 
 
 __all__ = [
