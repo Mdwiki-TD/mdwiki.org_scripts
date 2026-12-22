@@ -4,7 +4,6 @@ import logging
 
 from flask import Blueprint
 
-from ...jobs.objects import JobData
 from ..base import BaseViewsRegistrar
 from .shared_jobs_routes import (
     AllJobsListView,
@@ -25,8 +24,12 @@ logger = logging.getLogger(__name__)
 class SharedJobRoutesRegistrar(BaseViewsRegistrar):
     NAME: str
     URL_PREFIX: str
+    register_all_jobs_list: bool = False
 
-    register_extra_kwargs = {}
+    register_extra_kwargs = {
+        "jobs_data_infos": {},
+        "bp_name": "",
+    }
 
     view_funcs = [
         JobsListView,
@@ -41,27 +44,14 @@ class SharedJobRoutesRegistrar(BaseViewsRegistrar):
     ]
 
     @classmethod
-    def register(
-        cls,
-        bp: Blueprint,
-        jobs_data_infos: dict[str, JobData],
-        bp_name: str,
-        register_all_jobs_list: bool = False,
-    ) -> None:
+    def register(cls, bp: Blueprint) -> None:
         """Register job rules on the provided blueprint."""
-        view_args = (jobs_data_infos, bp_name)
+        view_funcs = cls.view_funcs
 
-        for x in cls.view_funcs:
-            bp.add_url_rule(x.VIEW_PATH, view_func=x.as_view(x.VIEW_NAME, *view_args))
+        if cls.register_all_jobs_list:
+            view_funcs.append(AllJobsListView)
 
-        if register_all_jobs_list:
-            bp.add_url_rule(
-                AllJobsListView.VIEW_PATH,
-                view_func=AllJobsListView.as_view(
-                    AllJobsListView.VIEW_NAME,
-                    *view_args,
-                ),
-            )
+        super().register(bp)
 
 
 __all__ = [

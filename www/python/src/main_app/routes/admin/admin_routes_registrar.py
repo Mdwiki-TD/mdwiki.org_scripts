@@ -8,41 +8,10 @@ from flask import Blueprint, Flask
 from flask_sqlalchemy import SQLAlchemy
 
 from ...decorators.admin_decorators import admin_guard
-from ...jobs_workers.workers_lists import jobs_data_admins
-from ..base import RegistrarRouteModule
-from ..public.shared_jobs_registrar import SharedJobRoutesRegistrar
 from .admin_panel import AdminPanel
 from .admin_sidebar import create_admin_sidebar
 from .flask_admin_panel import add_admin_dashboard
-from .views import (
-    AdminView,
-    CheckErrorLogsView,
-    CheckErrorsView,
-    SettingsRoutes,
-    ToolforgeJobsView,
-    UsersRoutes,
-)
-
-
-class AdminJobsRoutesRegistrar(SharedJobRoutesRegistrar):
-    NAME = "jobs"
-    URL_PREFIX = "/jobs"
-
-    register_extra_kwargs = {
-        "jobs_data_infos": jobs_data_admins,
-        "bp_name": "admin_panel.jobs",
-    }
-
-
-ADMIN_ROUTE_MODULES: list[RegistrarRouteModule] = [
-    RegistrarRouteModule.from_class(AdminView),
-    RegistrarRouteModule.from_class(SettingsRoutes),
-    RegistrarRouteModule.from_class(CheckErrorsView),
-    RegistrarRouteModule.from_class(ToolforgeJobsView),
-    RegistrarRouteModule.from_class(CheckErrorLogsView),
-    RegistrarRouteModule.from_class(UsersRoutes),
-    RegistrarRouteModule.from_class(AdminJobsRoutesRegistrar),
-]
+from .views import ADMIN_ROUTE_MODULES
 
 
 class AdminSubRoutesRegister:

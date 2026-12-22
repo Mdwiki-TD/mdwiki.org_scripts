@@ -54,31 +54,10 @@ class BaseMethodView(MethodView):
 
 @dataclass(frozen=True)
 class RegistrarRouteModule:
-    route_cls: type
-    name: str
-    url_prefix: str = ""
-    register_extra_kwargs: dict[str, Any] = field(default_factory=dict)
-
-    @classmethod
-    def from_class(cls, cls_obj: type[BaseViewsRegistrar]) -> RegistrarRouteModule:
-        return cls(
-            route_cls=cls_obj,
-            name=cls_obj.NAME,
-            url_prefix=cls_obj.URL_PREFIX,
-            register_extra_kwargs=cls_obj.register_extra_kwargs,
-        )
+    route_cls: type[BaseViewsRegistrar]
 
     def create_bp(self, import_name: str | None = None) -> Blueprint:
-        bp = Blueprint(
-            self.name,
-            import_name=import_name or __name__,
-            url_prefix=self.url_prefix,
-        )
-
-        instance: type[BaseViewsRegistrar] = self.route_cls()
-        instance.register(bp)# , **self.register_extra_kwargs)
-
-        return bp
+        return self.route_cls().create_bp(import_name=import_name)
 
 
 class BaseViewsRegistrar:
@@ -100,13 +79,25 @@ class BaseViewsRegistrar:
                     bp.add_url_rule(
                         view.VIEW_PATH,
                         defaults=defaults,
-                        view_func=x.as_view(view.VIEW_NAME, *cls.register_extra_kwargs),
+                        view_func=x.as_view(view.VIEW_NAME, **cls.register_extra_kwargs),
                     )
             else:
                 bp.add_url_rule(
                     x.VIEW_PATH,
-                    view_func=x.as_view(x.VIEW_NAME, *cls.register_extra_kwargs),
+                    view_func=x.as_view(x.VIEW_NAME, **cls.register_extra_kwargs),
                 )
+
+    @classmethod
+    def create_bp(cls, import_name: str | None = None) -> Blueprint:
+        bp = Blueprint(
+            cls.NAME,
+            import_name=import_name or __name__,
+            url_prefix=cls.URL_PREFIX,
+        )
+
+        cls.register(bp)
+
+        return bp
 
 
 __all__ = [
