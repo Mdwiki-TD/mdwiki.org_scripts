@@ -278,7 +278,7 @@ class TestStartJob(TestSetup):
 
         _resp = test_client.post(
             f"/jobs/{VALID_JOB_TYPE}/start",
-            follow_redirects=True,
+            follow_redirects=False,
         )
 
         mock_flash.assert_called_with(

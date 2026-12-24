@@ -119,7 +119,7 @@ class JobsManagements:
 
         if not self.user:
             return JobsManagementsResult(
-                messages=[("You must be logged in to cancel jobs.", "danger")],
+                messages=[("You must be logged in to manage jobs.", "danger")],
                 redirect_endpoint="job_detail",
                 job_id=job_id,
             )
@@ -159,7 +159,7 @@ class JobsManagements:
         """Delete a job by ID and job type and return a structured result."""
         if not self.user:
             return JobsManagementsResult(
-                messages=[("You must be logged in to delete jobs.", "danger")],
+                messages=[("You must be logged in to manage jobs.", "danger")],
                 redirect_endpoint="job_detail",
                 job_id=job_id,
             )
@@ -237,11 +237,11 @@ class JobsManagements:
     # Jobs handlers
     # ================================
 
-    def jobs_list_handler(self, job_type: str) -> list[JobRecord]:
+    def jobs_list_handler(self, job_type: str, limit: int = 100) -> list[JobRecord]:
         """return jobs list for job type."""
         try:
             jobs = self.jobs_service.list_jobs(
-                limit=100,
+                limit=limit,
                 job_type=job_type,
             )
         except Exception:  # pragma: no cover - defensive guard
