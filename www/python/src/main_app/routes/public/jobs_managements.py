@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import field
 import logging
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,18 @@ from ...jobs.jobs_lifetime.jobs_starter import JobStarter
 from .routes_utils import RequestContextHelper
 
 logger = logging.getLogger(__name__)
+
+
+# (text, category) pair, ready to be passed to flask.flash by the view.
+Message = tuple[str, str]
+
+
+class JobsManagementsResult:
+    """Result of a job management operation."""
+
+    messages: list[Message] = field(default_factory=list)
+    redirect_endpoint: str = ""
+    job_id: int | None = None
 
 
 class JobsManagements:
@@ -199,7 +212,6 @@ class JobsManagements:
             )
         except Exception:  # pragma: no cover - defensive guard
             logger.exception("Unable to load jobs list.")
-            flash("Unable to load jobs list.", "danger")
             jobs = []
 
         return jobs

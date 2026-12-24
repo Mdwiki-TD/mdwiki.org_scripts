@@ -97,6 +97,10 @@ class JobsListView(BaseJobView):
 
         form = self.load_form(template_data)
         jobs = self.shared_service.jobs_list_handler(template_data.job_type)
+
+        if not jobs:
+            flash("Unable to load jobs list.", "danger")
+
         return render_template(
             template_data.job_list_template,
             template_data=template_data,
@@ -156,6 +160,10 @@ class StartJobView(BaseJobView):
         if form and template_data.form_class is not None:
             if not form.validate_on_submit():
                 jobs = self.shared_service.jobs_list_handler(template_data.job_type)
+
+                if not jobs:
+                    flash("Unable to load jobs list.", "danger")
+
                 return render_template(
                     template_data.job_list_template,
                     template_data=template_data,
