@@ -77,7 +77,7 @@ class JobsManagements:
         """Start a job and return a structured result."""
         if not self.user:
             return JobsManagementsResult(
-                messages=[("You must be logged in to start this job.", "danger")],
+                messages=[("You must be logged in to manage jobs.", "danger")],
             )
 
         if check_can_run_bg_jobs and not RequestContextHelper.can_run_bg_jobs(self.user):
@@ -202,7 +202,7 @@ class JobsManagements:
         """Mark job as completed and return a structured result."""
         if not self.user:
             return JobsManagementsResult(
-                messages=[("You must be logged in to change job stats.", "danger")],
+                messages=[("You must be logged in to manage jobs.", "danger")],
                 job_id=job_id,
             )
 

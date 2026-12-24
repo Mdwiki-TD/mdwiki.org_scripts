@@ -142,7 +142,7 @@ class TestStartJobHandler(TestJobsManagementsSetup):
         self.service.user = None
         result = self.service.start_job_handler("test_job", {})
         assert result.job_id is None
-        assert result.messages == [("You must be logged in to start this job.", "danger")]
+        assert result.messages == [("You must be logged in to manage jobs.", "danger")]
         # assert result.redirect_endpoint == "jobs_list"
 
     def test_auth_payload_failure(self, service_deps: MockJobsManagementsDeps) -> None:
@@ -176,7 +176,7 @@ class TestMarkAsCompletedHandler(TestJobsManagementsSetup):
     def test_not_logged_in(self) -> None:
         self.service.user = None
         result = self.service.mark_as_completed_handler(1, "test_job")
-        assert result.messages == [("You must be logged in to change job stats.", "danger")]
+        assert result.messages == [("You must be logged in to manage jobs.", "danger")]
 
     def test_job_not_found(self) -> None:
         result = self.service.mark_as_completed_handler(999, "test_job")
