@@ -9,13 +9,12 @@ from flask import (
     render_template,
     send_from_directory,
 )
-from flask.wrappers import Response
 
 from ....jobs_workers.public_jobs_workers.workers_list_public import (
     jobs_data_for_all_pages,
     jobs_data_one_page,
 )
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +25,7 @@ class IndexView(BaseMethodView):
     VIEW_NAME = "index"
     VIEW_PATH = "/"
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Serve the landing page."""
         return render_template(
             "index.html",
@@ -41,7 +40,7 @@ class FaviconView(BaseMethodView):
     VIEW_NAME = "favicon"
     VIEW_PATH = "/favicon.ico"
 
-    def get(self) -> Response:
+    def get(self) -> RouteResponse:
         """Stream ``favicon.ico`` from the static folder."""
         return send_from_directory(
             current_app.static_folder,  # pyright: ignore[reportArgumentType]
@@ -67,7 +66,7 @@ class MainToolinfoView(BaseMethodView):
     VIEW_NAME = "toolinfo"
     VIEW_PATH = "/toolinfo.json"
 
-    def get(self) -> Response:
+    def get(self) -> RouteResponse:
         """Stream ``toolinfo.json`` from the static folder."""
         return send_from_directory(
             current_app.static_folder,  # pyright: ignore[reportArgumentType]

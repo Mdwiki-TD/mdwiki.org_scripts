@@ -8,7 +8,7 @@ from ....core.auth.current_user_resolver import CurrentUserResolver
 from ....database import db_session
 from ....database.services import JobsDbService, UserJobsStats
 from ....jobs_workers.workers_lists import jobs_data_public
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ class UserProfileView(BaseMethodView):
     def __init__(self) -> None:
         self.jobs_service = JobsDbService(session=db_session)
 
-    def get(self, user_name: str = "") -> str:
+    def get(self, user_name: str = "") -> RouteResponse:
         """Render user profile page with job statistics."""
         user = CurrentUserResolver.get_current_user()
 

@@ -5,10 +5,9 @@ from __future__ import annotations
 import logging
 
 from flask import flash, g, render_template, request
-from flask.typing import ResponseReturnValue
 
 from ....decorators import oauth_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 from ..routes_services import fixred_one
 
 logger = logging.getLogger(__name__)
@@ -28,7 +27,7 @@ class FixRedRoute(BaseMethodView):
         BaseMethodView.url_rule("fixred_post", "/"),
     ]
 
-    def get(self) -> ResponseReturnValue:
+    def get(self) -> RouteResponse:
         """Render the fix-redirects form for the optional title query argument."""
         title = _normalize_title(request.args.get("title", ""))
         save = 1 if request.args.get("save") == "1" else 0
@@ -40,7 +39,7 @@ class FixRedRoute(BaseMethodView):
             save=save,
         )
 
-    def post(self) -> ResponseReturnValue:
+    def post(self) -> RouteResponse:
         """Rewrite the redirect links on the submitted page and render the result."""
         title = _normalize_title(request.form.get("title", ""))
         save = request.form.get("save") == "1"

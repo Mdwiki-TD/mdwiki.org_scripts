@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, ClassVar
 
+# from flask.typing import ResponseReturnValue
 from flask import Blueprint, Response
 from flask.views import MethodView
 from werkzeug.wrappers import Response as WerkzeugResponse

@@ -6,11 +6,10 @@ import logging
 from urllib.parse import unquote
 
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
-from flask.typing import ResponseReturnValue
 
 from ....app_services.newupdater_service import NewUpdaterService
 from ....decorators import oauth_required
-from ...base import BaseMethodView, BaseViewsRegistrar
+from ...base import BaseMethodView, BaseViewsRegistrar, RouteResponse
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +94,7 @@ class NewUpdaterAutoSaveView(NewUpdaterBaseView):
 class NewUpdaterUpdateView(NewUpdaterBaseView):
     """Dispatch the ``title``/``save`` query arguments to the proper worker view."""
 
-    def get(self) -> ResponseReturnValue:
+    def get(self) -> RouteResponse:
         """Redirect to the worker or auto-save view based on the query arguments."""
         title = _parse_title(request.args.get("title") or "")
         save = request.args.get("save") == "1"
@@ -115,7 +114,7 @@ class NewUpdaterUpdateView(NewUpdaterBaseView):
 class NewUpdaterIndexView(BaseMethodView):
     """Render the updater landing page (public — no login required)."""
 
-    def get(self) -> str:
+    def get(self) -> RouteResponse:
         """Render the empty updater form."""
         return render_template(
             "newupdater.html",

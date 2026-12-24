@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import logging
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-
-from flask import flash
 
 from ...core.auth.current_user_resolver import CurrentUserResolver
 from ...database import db_session
@@ -74,22 +72,25 @@ class JobsManagements:
         args: dict[str, Any],
         check_can_run_bg_jobs: bool = False,
         form_data: dict[str, Any] | None = None,
-    ) -> int | None:
-        """Start a job."""
+    ) -> JobsManagementsResult:
+        """Start a job and return a structured result."""
         if not self.user:
-            flash("You must be logged in to start this job.", "danger")
-            return None
+            return JobsManagementsResult(
+                messages=[("You must be logged in to start this job.", "danger")],
+            )
 
         if check_can_run_bg_jobs and not RequestContextHelper.can_run_bg_jobs(self.user):
-            flash("You do not have permission to run background jobs.", "danger")
-            return None
+            return JobsManagementsResult(
+                messages=[("You do not have permission to run background jobs.", "danger")],
+            )
 
         try:
             auth_payload = RequestContextHelper.load_auth_payload(self.user)
         except Exception:
             logger.exception("Failed to load auth payload")
-            flash("Failed to load auth payload. Please try again.", "danger")
-            return None
+            return JobsManagementsResult(
+                messages=[("Failed to load auth payload. Please try again.", "danger")],
+            )
 
         try:
             job_id = JobStarter().start(auth_payload, job_type, args, form_data)
@@ -99,106 +100,138 @@ class JobsManagements:
                 getattr(self.user, "username", "N/A"),
                 job_type,
             )
-            flash(
-                "A job of this type is already running. Please wait for it to complete.",
-                "warning",
+            return JobsManagementsResult(
+                messages=[("A job of this type is already running. Please wait for it to complete.", "warning")],
             )
-            return None
         except Exception:
             logger.exception("Failed to start job")
-            flash("Failed to start job. Please try again.", "danger")
-            return None
+            return JobsManagementsResult(
+                messages=[("Failed to start job. Please try again.", "danger")],
+            )
 
-        flash(f"Job {job_id} started to {job_type}.", "success")
+        return JobsManagementsResult(
+            messages=[(f"Job {job_id} started to {job_type}.", "success")],
+            job_id=job_id,
+        )
 
-        return job_id
+    def cancel_job_handler(self, job_id: int, job_type: str) -> JobsManagementsResult:
+        """Cancel a running job and return a structured result."""
 
-    def cancel_job_handler(self, job_id: int, job_type: str) -> str:
-        """
-        Cancel a running job.
-        return endpoint target
-        """
         if not self.user:
-            flash("You must be logged in to cancel jobs.", "danger")
-            return "job_detail"
+            return JobsManagementsResult(
+                messages=[("You must be logged in to cancel jobs.", "danger")],
+                redirect_endpoint="job_detail",
+                job_id=job_id,
+            )
 
         try:
             job = self.jobs_service.get_job(job_id, job_type)
         except LookupError:
-            flash("Job not found.", "warning")
-            return "jobs_list"
+            return JobsManagementsResult(
+                messages=[("Job not found.", "warning")],
+                redirect_endpoint="jobs_list",
+            )
 
         if not self.can_manage_job(job, self.user):
-            flash("You don't have permission to cancel this job.", "danger")
-            return "job_detail"
+            return JobsManagementsResult(
+                messages=[("You don't have permission to cancel this job.", "danger")],
+                redirect_endpoint="job_detail",
+                job_id=job_id,
+            )
 
+        messages: list[Message] = []
         try:
             if self.jobs_canceller.cancel(job_id, job_type, job):
-                flash(f"Job {job_id} cancellation requested.", "success")
+                messages.append((f"Job {job_id} cancellation requested.", "success"))
             else:
-                flash(f"Job {job_id} is not running or already cancelled.", "warning")
+                messages.append((f"Job {job_id} is not running or already cancelled.", "warning"))
         except Exception:
             logger.exception("Failed to cancel job")
-            flash(f"Failed to cancel job {job_id}", "danger")
+            messages.append((f"Failed to cancel job {job_id}", "danger"))
 
-        return "job_detail"
+        return JobsManagementsResult(
+            messages=messages,
+            redirect_endpoint="job_detail",
+            job_id=job_id,
+        )
 
-    def delete_job_handler(self, job_id: int, job_type: str) -> str:
-        """
-        Delete a job by ID and job type.
-        return endpoint target
-        """
+    def delete_job_handler(self, job_id: int, job_type: str) -> JobsManagementsResult:
+        """Delete a job by ID and job type and return a structured result."""
         if not self.user:
-            flash("You must be logged in to delete jobs.", "danger")
-            return "job_detail"
+            return JobsManagementsResult(
+                messages=[("You must be logged in to delete jobs.", "danger")],
+                redirect_endpoint="job_detail",
+                job_id=job_id,
+            )
 
         try:
             job = self.jobs_service.get_job(job_id, job_type)
         except LookupError:
-            flash("Job not found.", "warning")
-            return "jobs_list"
+            return JobsManagementsResult(
+                messages=[("Job not found.", "warning")],
+                redirect_endpoint="jobs_list",
+            )
 
         if not self.can_manage_job(job, self.user):
-            flash("You don't have permission to delete this job.", "danger")
-            return "job_detail"
+            return JobsManagementsResult(
+                messages=[("You don't have permission to delete this job.", "danger")],
+                redirect_endpoint="job_detail",
+                job_id=job_id,
+            )
 
+        messages: list[Message] = []
         try:
             if self.jobs_canceller.cancel(job_id, job_type, job):
                 logger.info("Cancelled running job %s before deletion", job_id)
 
             if self.jobs_service.delete_job_by_id_and_type(job_id, job_type):
-                flash(f"Job {job_id} deleted successfully.", "success")
+                messages.append((f"Job {job_id} deleted successfully.", "success"))
             else:
-                flash(f"Failed to delete job {job_id}", "danger")
+                messages.append((f"Failed to delete job {job_id}", "danger"))
         except Exception:
             logger.exception("Failed to delete job")
-            flash(f"Failed to delete job {job_id}", "danger")
+            messages.append((f"Failed to delete job {job_id}", "danger"))
 
-        return "jobs_list"
+        return JobsManagementsResult(
+            messages=messages,
+            redirect_endpoint="jobs_list",
+        )
 
-    def mark_as_completed_handler(self, job_id: int, job_type: str) -> None:
-        """Mark job as completed."""
+    def mark_as_completed_handler(self, job_id: int, job_type: str) -> JobsManagementsResult:
+        """Mark job as completed and return a structured result."""
         if not self.user:
-            flash("You must be logged in to change job stats.", "danger")
-            return
+            return JobsManagementsResult(
+                messages=[("You must be logged in to change job stats.", "danger")],
+                job_id=job_id,
+            )
 
         try:
             job = self.jobs_service.get_job(job_id, job_type)
         except LookupError:
-            flash("Job not found.", "warning")
-            return
+            return JobsManagementsResult(
+                messages=[("Job not found.", "warning")],
+                redirect_endpoint="job_detail",
+                job_id=job_id,
+            )
 
         if not self.can_manage_job(job, self.user):
-            flash("You don't have permission to change job stats.", "danger")
-            return
+            return JobsManagementsResult(
+                messages=[("You don't have permission to change job stats.", "danger")],
+                redirect_endpoint="job_detail",
+                job_id=job_id,
+            )
 
+        messages: list[Message] = []
         try:
             self.jobs_service.mark_as_completed(job)
         except Exception:
-            flash(f"Can't mark job {job_id} as completed.", "danger")
-            return
+            messages.append((f"Can't mark job {job_id} as completed.", "danger"))
 
-        return
+        return JobsManagementsResult(
+            messages=messages,
+            redirect_endpoint="job_detail",
+            job_id=job_id,
+        )
 
     # ================================
     # Jobs handlers
@@ -256,5 +289,6 @@ class JobsManagements:
 
 
 __all__ = [
+    "JobsManagementsResult",
     "JobsManagements",
 ]
