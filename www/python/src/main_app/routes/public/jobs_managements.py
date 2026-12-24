@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import field
+from dataclasses import dataclass, field
 import logging
 from pathlib import Path
 from typing import Any
@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 Message = tuple[str, str]
 
 
+@dataclass
 class JobsManagementsResult:
     """Result of a job management operation."""
 

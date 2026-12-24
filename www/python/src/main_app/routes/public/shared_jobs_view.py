@@ -26,7 +26,7 @@ from ...jobs.backends.toolforge_backend import tf_job_name
 from ...jobs.objects import JobData
 from ..base import BaseMethodView
 from .datatable_ajax_helper import DataTableAjaxHelper
-from .jobs_managements import JobsManagements
+from .jobs_managements import JobsManagements, JobsManagementsResult
 
 LOG_FILE_STREAMS = ("stdout", "stderr")
 logger = logging.getLogger(__name__)
