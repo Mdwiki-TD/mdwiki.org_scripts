@@ -85,9 +85,15 @@ def mock_job_canceller(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
 @pytest.fixture
 def mock_flash(monkeypatch: pytest.MonkeyPatch) -> Mock:
-    """Patch Flask flash in the shared jobs view module."""
+    """Patch Flask flash in both the shared jobs view and the base helper.
+
+    ``_flash_all`` is defined in ``base_helper`` and imports ``flash``
+    directly from Flask there, so we must patch both locations to
+    capture every flash call.
+    """
     _mock = Mock()
     monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.flash", _mock)
+    monkeypatch.setattr("src.main_app.routes.base_helper.flash", _mock)
     return _mock
 
 
