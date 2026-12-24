@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 from typing import Any
 
 from flask import (
@@ -22,257 +21,15 @@ from flask_wtf import FlaskForm
 
 from ...app_services.toolforge_views_service.toolforge_jobs_mapping import DEFAULT_LOG_LINES, JobLogsPage
 from ...config import Settings
-from ...core.auth.current_user_resolver import CurrentUserResolver
-from ...database import db_session
-from ...database.exceptions import DuplicateRecordError
-from ...database.models import JobRecord
-from ...database.services import JobsDbService, SettingsDbService
 from ...decorators import admin_required, oauth_required
 from ...jobs.backends.toolforge_backend import tf_job_name
-from ...jobs.jobs_files_service import JobFilesService
-from ...jobs.jobs_lifetime.jobs_canceller import JobCanceller
-from ...jobs.jobs_lifetime.jobs_starter import JobStarter
 from ...jobs.objects import JobData
 from ..base import BaseMethodView
 from .datatable_ajax_helper import DataTableAjaxHelper
-from .routes_utils import RequestContextHelper
+from .jobs_managements import JobsManagements
 
 LOG_FILE_STREAMS = ("stdout", "stderr")
 logger = logging.getLogger(__name__)
-
-
-class SharedJobRoutes:
-    """Helper service for core job logic across view classes."""
-
-    def __init__(
-        self,
-        bp_name: str,
-        jobs_dir: Path,
-        details_layout: str = "",
-        jobs_service: JobsDbService | None = None,
-        settings_service: SettingsDbService | None = None,
-    ) -> None:
-        self.bp_name = bp_name
-        self.details_layout = details_layout
-        self.jobs_service = jobs_service or JobsDbService(session=db_session)
-        self.settings_service = settings_service or SettingsDbService(session=db_session)
-        self.jobs_files_service = JobFilesService(jobs_dir=jobs_dir)
-        self.jobs_canceller = JobCanceller(
-            jobs_service=self.jobs_service,
-            jobs_files_service=self.jobs_files_service,
-        )
-
-    def can_manage_job(self, job: JobRecord, user: Any) -> bool:
-        """Check if the current user can manage (cancel/delete) a job."""
-        if not user:
-            return False
-        if getattr(user, "is_active_admin", False):
-            return True
-        job_username = job.username
-        if job_username and job_username == user.username:
-            return True
-        return False
-
-    def start_job_handler(
-        self,
-        job_type: str,
-        args: dict[str, Any],
-        check_can_run_bg_jobs: bool = False,
-        form_data: dict[str, Any] | None = None,
-    ) -> int | None:
-        """Start a job."""
-        user = CurrentUserResolver.get_current_user()
-
-        if not user:
-            flash("You must be logged in to start this job.", "danger")
-            return None
-
-        if check_can_run_bg_jobs and not RequestContextHelper.can_run_bg_jobs(user):
-            flash("You do not have permission to run background jobs.", "danger")
-            return None
-
-        try:
-            auth_payload = RequestContextHelper.load_auth_payload(user)
-        except Exception:
-            logger.exception("Failed to load auth payload")
-            flash("Failed to load auth payload. Please try again.", "danger")
-            return None
-
-        try:
-            job_id = JobStarter().start(auth_payload, job_type, args, form_data)
-        except DuplicateRecordError:  # pragma: no cover - kept for safety
-            logger.warning(
-                "User '%s' attempted to start duplicate job type '%s'",
-                getattr(user, "username", "N/A"),
-                job_type,
-            )
-            flash(
-                "A job of this type is already running. Please wait for it to complete.",
-                "warning",
-            )
-            return None
-        except Exception:
-            logger.exception("Failed to start job")
-            flash("Failed to start job. Please try again.", "danger")
-            return None
-
-        flash(f"Job {job_id} started to {job_type}.", "success")
-
-        return job_id
-
-    def cancel_job_handler(self, job_id: int, job_type: str) -> str:
-        """Cancel a running job."""
-        user = CurrentUserResolver.get_current_user()
-        if not user:
-            flash("You must be logged in to cancel jobs.", "danger")
-            return "job_detail"
-
-        try:
-            job = self.jobs_service.get_job(job_id, job_type)
-        except LookupError:
-            flash("Job not found.", "warning")
-            return "jobs_list"
-
-        if not self.can_manage_job(job, user):
-            flash("You don't have permission to cancel this job.", "danger")
-            return "job_detail"
-
-        try:
-            if self.jobs_canceller.cancel(job_id, job_type, job):
-                flash(f"Job {job_id} cancellation requested.", "success")
-            else:
-                flash(f"Job {job_id} is not running or already cancelled.", "warning")
-        except Exception:
-            logger.exception("Failed to cancel job")
-            flash(f"Failed to cancel job {job_id}", "danger")
-
-        return "job_detail"
-
-    def delete_job_handler(self, job_id: int, job_type: str) -> str:
-        """Delete a job by ID and job type."""
-        user = CurrentUserResolver.get_current_user()
-        if not user:
-            flash("You must be logged in to delete jobs.", "danger")
-            return "job_detail"
-
-        try:
-            job = self.jobs_service.get_job(job_id, job_type)
-        except LookupError:
-            flash("Job not found.", "warning")
-            return "jobs_list"
-
-        if not self.can_manage_job(job, user):
-            flash("You don't have permission to delete this job.", "danger")
-            return "job_detail"
-
-        try:
-            if self.jobs_canceller.cancel(job_id, job_type, job):
-                logger.info("Cancelled running job %s before deletion", job_id)
-
-            if self.jobs_service.delete_job_by_id_and_type(job_id, job_type):
-                flash(f"Job {job_id} deleted successfully.", "success")
-            else:
-                flash(f"Failed to delete job {job_id}", "danger")
-        except Exception:
-            logger.exception("Failed to delete job")
-            flash(f"Failed to delete job {job_id}", "danger")
-
-        return "jobs_list"
-
-    def mark_as_completed_handler(self, job_id: int, job_type: str) -> None:
-        """Mark job as completed."""
-        user = CurrentUserResolver.get_current_user()
-        if not user:
-            flash("You must be logged in to change job stats.", "danger")
-            return
-
-        try:
-            job = self.jobs_service.get_job(job_id, job_type)
-        except LookupError:
-            flash("Job not found.", "warning")
-            return
-
-        if not self.can_manage_job(job, user):
-            flash("You don't have permission to change job stats.", "danger")
-            return
-
-        try:
-            self.jobs_service.mark_as_completed(job)
-        except Exception:
-            flash(f"Can't mark job {job_id} as completed.", "danger")
-            return
-
-        return
-
-    # ================================
-    # Jobs handlers
-    # ================================
-
-    def jobs_list_handler(self, template_data: JobData, form: Any | None = None) -> str:
-        """Render the jobs list dashboard for any job type."""
-        try:
-            jobs = self.jobs_service.list_jobs(
-                limit=100,
-                job_type=template_data.job_type,
-            )
-        except Exception:  # pragma: no cover - defensive guard
-            logger.exception("Unable to load jobs list.")
-            flash("Unable to load jobs list.", "danger")
-            jobs: list[Any] = []
-
-        return render_template(
-            template_data.job_list_template,
-            template_data=template_data,
-            form=form,
-            jobs=jobs,
-            bp_name=self.bp_name,
-            details_layout=self.details_layout,
-        )
-
-    def job_detail_handler(
-        self,
-        job_id: int,
-        template_data: JobData,
-    ) -> Response | str:
-        """Render the job detail page for any job type."""
-        job_type = template_data.job_type
-
-        try:
-            job = self.jobs_service.get_job(job_id, job_type)
-        except LookupError:
-            logger.error("Job not found: id=%s, type=%s", job_id, job_type)
-            flash(f"Job id {job_id} with {job_type=} was not found", "warning")
-            return redirect(
-                url_for(f"{self.bp_name}.jobs_list", job_type=job_type),
-            )  # pyright: ignore[reportReturnType]
-
-        # Load job result if available
-        result_data = (self.jobs_files_service.load_result(job.result_file) or {}) if job.result_file else {}
-        result_data.setdefault("summary", {})
-        result_data.setdefault("errors", [])
-
-        if not isinstance(result_data["errors"], list):
-            result_data["errors"] = []
-
-        if job.error_message:
-            result_data["errors"].append({"error": job.error_message, "error_type": "DB error"})
-
-        if result_data.get("error"):
-            result_data["errors"].append(
-                {
-                    "error": result_data["error"],
-                    "error_type": result_data.get("error_type") or "Error",
-                }
-            )
-
-        return render_template(
-            template_data.job_details_template,
-            template_data=template_data,
-            job=job,
-            result_data=result_data,
-            bp_name=self.bp_name,
-            details_layout=self.details_layout,
-        )
 
 
 class BaseJobView(BaseMethodView):
@@ -293,7 +50,7 @@ class BaseJobView(BaseMethodView):
         else:
             jobs_dir = self.app_settings.paths.jobs_path
 
-        self.shared_service = SharedJobRoutes(
+        self.shared_service = JobsManagements(
             bp_name=bp_name,
             jobs_dir=jobs_dir,
             details_layout=self.details_layout,
@@ -339,7 +96,15 @@ class JobsListView(BaseJobView):
             abort(404)
 
         form = self.load_form(template_data)
-        return self.shared_service.jobs_list_handler(template_data, form)
+        jobs = self.shared_service.jobs_list_handler(template_data.job_type)
+        return render_template(
+            template_data.job_list_template,
+            template_data=template_data,
+            form=form,
+            jobs=jobs,
+            bp_name=self.bp_name,
+            details_layout=self.details_layout,
+        )
 
 
 class JobDetailView(BaseJobView):
@@ -348,14 +113,30 @@ class JobDetailView(BaseJobView):
     VIEW_NAME = "job_detail"
     VIEW_PATH = "/<string:job_type>/<int:job_id>"
 
-    def get(self, job_type: str, job_id: int) -> Response | str:
+    def get(self, job_type: str, job_id: int):
         # Load template data
         template_data: JobData | None = self.jobs_data_infos.get(job_type)
         if not template_data:
             abort(404)
 
-        # return self.job_details(template_data, job_id)
-        return self.shared_service.job_detail_handler(job_id, template_data)
+        job = self.shared_service.get_job_record(job_id, job_type)
+
+        if not job:
+            flash(f"Job id {job_id} with {job_type=} was not found", "warning")
+            return redirect(
+                url_for(f"{self.bp_name}.jobs_list", job_type=job_type),
+            )
+
+        result_data = self.shared_service.job_details_handler(job)
+
+        return render_template(
+            template_data.job_details_template,
+            template_data=template_data,
+            job=job,
+            result_data=result_data,
+            bp_name=self.bp_name,
+            details_layout=self.details_layout,
+        )
 
 
 class StartJobView(BaseJobView):
@@ -374,10 +155,15 @@ class StartJobView(BaseJobView):
         form = self.load_form(template_data)
         if form and template_data.form_class is not None:
             if not form.validate_on_submit():
-                # return jsonify(form.errors)
-                # target = request.referrer or url_for(f"{self.bp_name}.jobs_list", job_type=job_type)
-                # return redirect(target)
-                return self.shared_service.jobs_list_handler(template_data, form)
+                jobs = self.shared_service.jobs_list_handler(template_data.job_type)
+                return render_template(
+                    template_data.job_list_template,
+                    template_data=template_data,
+                    form=form,
+                    jobs=jobs,
+                    bp_name=self.bp_name,
+                    details_layout=self.details_layout,
+                )
             form_data = form.data
 
         if template_data.request_form_handler:
@@ -630,7 +416,7 @@ __all__ = [
     "JobsListView",
     "MarkJobCompletedView",
     "ReadJobResultFileView",
-    "SharedJobRoutes",
+    "JobsManagements",
     "StartJobView",
     "AllJobsListView",
 ]

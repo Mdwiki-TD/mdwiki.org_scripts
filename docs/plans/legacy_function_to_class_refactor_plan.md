@@ -47,7 +47,7 @@ These modules are already well-structured as classes and need no changes:
 | `templates_markups/navbar/nav_bar.py` | `NavigationBar` class |
 | `templates_markups/sidebar/sidebar.py` | `Sidebar` class |
 | `admin/routes_services/toolforge_jobs_service.py` | `JobsPageService` class |
-| `public/shared_jobs_routes.py` | `SharedJobRoutes` class |
+| `public/shared_jobs_view.py` | `JobsManagements` class |
 | `services/shared_classes.py` | `UpdaterTextOutcome` dataclass |
 | `config/classes.py` | Dataclass-based config |
 | `decorators/` | Decorators (appropriate as functions) |
