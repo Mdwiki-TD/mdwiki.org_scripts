@@ -415,16 +415,16 @@ class AllJobsListView(BaseJobView):
 
 
 __all__ = [
+    "AllJobsListView",
     "BaseJobView",
     "CancelJobView",
     "DeleteJobView",
-    "ReadJobLogFileView",
     "DrawResultFileView",
     "JobDetailView",
     "JobsListView",
-    "MarkJobCompletedView",
-    "ReadJobResultFileView",
     "JobsManagements",
+    "MarkJobCompletedView",
+    "ReadJobLogFileView",
+    "ReadJobResultFileView",
     "StartJobView",
-    "AllJobsListView",
 ]
