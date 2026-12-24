@@ -12,6 +12,7 @@ from flask.testing import FlaskClient
 from src.main_app.database.exceptions import DuplicateRecordError
 from src.main_app.database.models import JobRecord
 from src.main_app.database.services import JobsDbService
+from src.main_app.routes.public.jobs_managements import JobsManagementsResult
 from src.main_app.routes.public.shared_jobs_registrar import JobsManagementsRegistrar
 from src.main_app.routes.public.shared_jobs_view import JobsManagements
 
@@ -42,7 +43,6 @@ class MockJobRoutesDeps:
 def mock_deps(
     monkeypatch: pytest.MonkeyPatch,
     mock_user: MagicMock,
-    mock_job: MagicMock,
 ) -> MockJobRoutesDeps:
     deps = MockJobRoutesDeps()
     monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.flash", deps.flash)
@@ -50,14 +50,17 @@ def mock_deps(
     monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.url_for", deps.url_for)
     monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.render_template", deps.render_template)
     monkeypatch.setattr(
-        "src.main_app.routes.public.jobs_managements.CurrentUserResolver.get_current_user", deps.get_current_user
+        "src.main_app.routes.public.jobs_managements.CurrentUserResolver.get_current_user",
+        deps.get_current_user,
     )
     monkeypatch.setattr(
-        "src.main_app.routes.public.shared_jobs_view.JobsManagements.can_manage_job", deps.can_manage_job
+        "src.main_app.routes.public.jobs_managements.JobsManagements.can_manage_job",
+        deps.can_manage_job,
     )
     monkeypatch.setattr("src.main_app.routes.public.jobs_managements.JobCanceller.cancel", deps.cancel_job_worker)
     monkeypatch.setattr(
-        "src.main_app.routes.public.jobs_managements.RequestContextHelper.load_auth_payload", deps.load_auth_payload
+        "src.main_app.routes.public.jobs_managements.RequestContextHelper.load_auth_payload",
+        deps.load_auth_payload,
     )
     monkeypatch.setattr("src.main_app.routes.public.jobs_managements.JobStarter.start", deps.start_job)
     monkeypatch.setattr("src.main_app.routes.public.jobs_managements.JobFilesService.load_result", deps.load_job_result)
@@ -82,6 +85,7 @@ def mock_job() -> MagicMock:
     job.username = "testuser"
     job.status = "running"
     job.result_file = None
+    job.error_message = None
     return job
 
 
@@ -151,7 +155,7 @@ def mock_p_app(mock_jobs_data: dict[str, MagicMock], tmp_path: Any) -> Flask:
 
 
 @pytest.fixture
-def mock_p_client(mock_p_app: Flask):
+def mock_p_client(mock_p_app: Flask) -> FlaskClient:
     return mock_p_app.test_client()
 
 
@@ -171,45 +175,56 @@ def seeded_job_with_result(seeded_job: JobRecord, jobs_service: JobsDbService) -
 
 
 # =========================================================================
-# cancel_job_handler
+# Setup
 # =========================================================================
 
 
 class TestSetup:
     @pytest.fixture(autouse=True)
-    def setup(self, tmp_path):
-        """Setup test."""
-        self.service = JobsManagements(bp_name="public_jobs", jobs_dir=tmp_path)
+    def setup(self, tmp_path: Any, mock_deps: MockJobRoutesDeps, jobs_service: JobsDbService) -> None:
+        """Initialize JobsManagements after mocks and DB fixtures are ready."""
+        self.service = JobsManagements(
+            bp_name="public_jobs",
+            jobs_dir=tmp_path,
+            jobs_service=jobs_service,
+        )
+
+
+# =========================================================================
+# cancel_job_handler
+# =========================================================================
 
 
 class TestCancelJob(TestSetup):
     def test_not_logged_in(self, mock_deps: MockJobRoutesDeps) -> None:
-        mock_deps.get_current_user.return_value = None
+        self.service.user = None
         result = self.service.cancel_job_handler(1, "test_job")
-        assert result == "job_detail"
-        mock_deps.flash.assert_called_once_with("You must be logged in to manage jobs.", "danger")
+        assert isinstance(result, JobsManagementsResult)
+        assert result.redirect_endpoint == "job_detail"
+        assert result.job_id == 1
+        assert result.messages == [("You must be logged in to cancel jobs.", "danger")]
 
-    def test_job_not_found(self, mock_deps: MockJobRoutesDeps) -> None:
+    def test_job_not_found(self) -> None:
         result = self.service.cancel_job_handler(999, "test_job")
-        assert result == "jobs_list"
-        mock_deps.flash.assert_called_once_with("Job not found.", "warning")
+        assert result.redirect_endpoint == "jobs_list"
+        assert result.messages == [("Job not found.", "warning")]
 
     def test_no_permission(self, mock_deps: MockJobRoutesDeps, seeded_job: JobRecord) -> None:
         mock_deps.can_manage_job.return_value = False
         result = self.service.cancel_job_handler(seeded_job.id, "test_job")
-        assert result == "job_detail"
-        mock_deps.flash.assert_called_once_with("You don't have permission to cancel this job.", "danger")
+        assert result.redirect_endpoint == "job_detail"
+        assert result.messages == [("You don't have permission to cancel this job.", "danger")]
 
     def test_cancel_successful(self, mock_deps: MockJobRoutesDeps, seeded_job: JobRecord) -> None:
         mock_deps.cancel_job_worker.return_value = True
         result = self.service.cancel_job_handler(seeded_job.id, "test_job")
-        assert result == "job_detail"
-        mock_deps.flash.assert_called_once_with(f"Job {seeded_job.id} cancellation requested.", "success")
+        assert result.redirect_endpoint == "job_detail"
+        assert result.messages == [(f"Job {seeded_job.id} cancellation requested.", "success")]
 
-    def test_cancel_fails(self, mock_deps: MockJobRoutesDeps, seeded_job: JobRecord) -> None:
+    def test_cancel_fails(self, seeded_job: JobRecord) -> None:
         result = self.service.cancel_job_handler(seeded_job.id, "test_job")
-        assert result == "job_detail"
-        mock_deps.flash.assert_called_once_with(f"Job {seeded_job.id} is not running or already cancelled.", "warning")
+        assert result.redirect_endpoint == "job_detail"
+        assert result.messages == [(f"Job {seeded_job.id} is not running or already cancelled.", "warning")]
 
 
 # =========================================================================
@@ -218,16 +233,16 @@ class TestCancelJob(TestSetup):
 
 
 class TestDeleteJob(TestSetup):
-    def test_delete_successful(self, mock_deps: MockJobRoutesDeps, seeded_job: JobRecord) -> None:
+    def test_delete_successful(self, seeded_job: JobRecord) -> None:
         result = self.service.delete_job_handler(seeded_job.id, "test_job")
-        assert result == "jobs_list"
-        mock_deps.flash.assert_called_once_with(f"Job {seeded_job.id} deleted successfully.", "success")
+        assert result.redirect_endpoint == "jobs_list"
+        assert result.messages == [(f"Job {seeded_job.id} deleted successfully.", "success")]
 
     def test_cancel_then_delete(self, mock_deps: MockJobRoutesDeps, seeded_job: JobRecord) -> None:
         mock_deps.cancel_job_worker.return_value = True
         result = self.service.delete_job_handler(seeded_job.id, "test_job")
-        assert result == "jobs_list"
-        mock_deps.flash.assert_called_once_with(f"Job {seeded_job.id} deleted successfully.", "success")
+        assert result.redirect_endpoint == "jobs_list"
+        assert result.messages == [(f"Job {seeded_job.id} deleted successfully.", "success")]
 
 
 # =========================================================================
@@ -236,36 +251,38 @@ class TestDeleteJob(TestSetup):
 
 
 class TestStartJob(TestSetup):
-    def test_not_logged_in(self, mock_deps: MockJobRoutesDeps) -> None:
-        mock_deps.get_current_user.return_value = None
+    def test_not_logged_in(self) -> None:
+        self.service.user = None
         result = self.service.start_job_handler("test_job", {})
-        assert result is None
-        mock_deps.flash.assert_called_once_with("You must be logged in to start this job.", "danger")
+        assert result.job_id is None
+        assert result.redirect_endpoint == "jobs_list"
+        assert result.messages == [("You must be logged in to start this job.", "danger")]
 
     def test_auth_payload_failure(self, mock_deps: MockJobRoutesDeps) -> None:
         mock_deps.load_auth_payload.side_effect = RuntimeError("OAuth error")
         result = self.service.start_job_handler("test_job", {})
-        assert result is None
-        mock_deps.flash.assert_called_once_with("Failed to load auth payload. Please try again.", "danger")
+        assert result.job_id is None
+        assert result.messages == [("Failed to load auth payload. Please try again.", "danger")]
 
     def test_duplicate_job_error(self, mock_deps: MockJobRoutesDeps) -> None:
         mock_deps.start_job.side_effect = DuplicateRecordError()
         result = self.service.start_job_handler("test_job", {})
-        assert result is None
-        mock_deps.flash.assert_called_once_with(
-            "A job of this type is already running. Please wait for it to complete.", "warning"
-        )
+        assert result.job_id is None
+        assert result.messages == [
+            ("A job of this type is already running. Please wait for it to complete.", "warning")
+        ]
 
     def test_generic_exception(self, mock_deps: MockJobRoutesDeps) -> None:
         mock_deps.start_job.side_effect = ValueError("unexpected")
         result = self.service.start_job_handler("test_job", {})
-        assert result is None
-        mock_deps.flash.assert_called_once_with("Failed to start job. Please try again.", "danger")
+        assert result.job_id is None
+        assert result.messages == [("Failed to start job. Please try again.", "danger")]
 
-    def test_successful_start(self, mock_deps: MockJobRoutesDeps) -> None:
+    def test_successful_start(self) -> None:
         result = self.service.start_job_handler("test_job", {})
-        assert result == 42
-        mock_deps.flash.assert_called_once_with("Job 42 started to test_job.", "success")
+        assert result.job_id == 42
+        assert result.redirect_endpoint == "job_detail"
+        assert result.messages == [("Job 42 started to test_job.", "success")]
 
 
 # =========================================================================
@@ -274,38 +291,18 @@ class TestStartJob(TestSetup):
 
 
 class TestJobsList(TestSetup):
-    def test_normal_listing(
-        self, mock_deps: MockJobRoutesDeps, mock_template_data: MagicMock, seeded_job: JobRecord
-    ) -> None:
-        result = self.service.jobs_list_handler(mock_template_data)
+    def test_normal_listing(self, seeded_job: JobRecord) -> None:
+        result = self.service.jobs_list_handler("test_job")
+        assert result == [seeded_job]
 
-        assert result == "rendered"
-        mock_deps.flash.assert_not_called()
-        mock_deps.render_template.assert_called_once_with(
-            "test_list.html",
-            jobs=[seeded_job],
-            template_data=mock_template_data,
-            form=None,
-            bp_name="public_jobs",
-            details_layout="",
-        )
+    def test_listing_with_0_jobs(self) -> None:
+        result = self.service.jobs_list_handler("test_job")
+        assert result == []
 
-    def test_listing_with_0_jobs(self, mock_deps: MockJobRoutesDeps, mock_template_data: MagicMock) -> None:
-
-        result = self.service.jobs_list_handler(mock_template_data)
-        assert result == "rendered"
-        mock_deps.render_template.assert_called_once()
-        _args, kwargs = mock_deps.render_template.call_args
-        assert kwargs["jobs"] == []
-
-    def test_exception_falls_back_to_empty(self, mock_deps: MockJobRoutesDeps, mock_template_data: MagicMock) -> None:
-
-        result = self.service.jobs_list_handler(mock_template_data)
-        assert result == "rendered"
-        mock_deps.flash.assert_not_called()
-        mock_deps.render_template.assert_called_once()
-        _args, kwargs = mock_deps.render_template.call_args
-        assert kwargs["jobs"] == []
+    def test_exception_falls_back_to_empty(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(self.service.jobs_service, "list_jobs", MagicMock(side_effect=RuntimeError("db error")))
+        result = self.service.jobs_list_handler("test_job")
+        assert result == []
 
 
 # =========================================================================
@@ -314,45 +311,15 @@ class TestJobsList(TestSetup):
 
 
 class TestJobDetail(TestSetup):
-    def test_job_found_without_result(
-        self,
-        mock_deps: MockJobRoutesDeps,
-        mock_template_data: MagicMock,
-        seeded_job: JobRecord,
-    ) -> None:
+    def test_job_found_without_result(self, mock_deps: MockJobRoutesDeps, seeded_job: JobRecord) -> None:
         mock_deps.load_job_result.return_value = None
-
         result = self.service.job_details_handler(seeded_job)
+        assert result == {"errors": [], "summary": {}}
 
-        assert result == "rendered"
-        mock_deps.render_template.assert_called_once_with(
-            "test_detail.html",
-            job=seeded_job,
-            result_data={"errors": [], "summary": {}},
-            template_data=mock_template_data,
-            bp_name="public_jobs",
-            details_layout="",
-        )
-
-    def test_job_found_with_result(
-        self,
-        mock_deps: MockJobRoutesDeps,
-        mock_template_data: MagicMock,
-        seeded_job_with_result: JobRecord,
-    ) -> None:
+    def test_job_found_with_result(self, mock_deps: MockJobRoutesDeps, seeded_job_with_result: JobRecord) -> None:
         mock_deps.load_job_result.return_value = {"key": "value"}
-
         result = self.service.job_details_handler(seeded_job_with_result)
-
-        assert result == "rendered"
-        mock_deps.render_template.assert_called_once_with(
-            "test_detail.html",
-            job=seeded_job_with_result,
-            result_data={"key": "value", "errors": [], "summary": {}},
-            template_data=mock_template_data,
-            bp_name="public_jobs",
-            details_layout="",
-        )
+        assert result == {"key": "value", "errors": [], "summary": {}}
 
 
 # =========================================================================
@@ -361,13 +328,7 @@ class TestJobDetail(TestSetup):
 
 
 class TestJobsPublicRoutes(TestSetup):
-    """Integration tests for routes registered by JobsManagementsRegistrar.
-
-    These tests use a standalone Flask app (mock_p_app) with custom templates
-    but rely on mocked DB services because the standalone app does not have
-    SQLAlchemy initialized.  The handler-level tests above already verify
-    real DB behavior.
-    """
+    """Integration tests for routes registered by JobsManagementsRegistrar."""
 
     @pytest.fixture(autouse=True)
     def _common_mocks(self, monkeypatch: pytest.MonkeyPatch, mock_deps: MockJobRoutesDeps, mock_job: MagicMock) -> None:
@@ -387,7 +348,8 @@ class TestJobsPublicRoutes(TestSetup):
             mock_deps.delete_job_by_id_and_type,
         )
         monkeypatch.setattr(
-            "src.main_app.routes.public.jobs_managements.JobsDbService.delete_by_id", mock_deps.delete_job
+            "src.main_app.routes.public.jobs_managements.JobsDbService.delete_by_id",
+            mock_deps.delete_job,
         )
         monkeypatch.setattr(
             "src.main_app.routes.public.jobs_managements.SettingsDbService.get_all_settings_ready",
@@ -398,17 +360,18 @@ class TestJobsPublicRoutes(TestSetup):
         mock_deps.list_jobs.return_value = [mock_job]
         mock_deps.delete_job_by_id_and_type.return_value = True
         mock_deps.delete_job.return_value = True
-
         mock_deps.cancel_job_worker.return_value = True
         mock_deps.load_job_result.return_value = {"result": "ok"}
 
         monkeypatch.setattr(
-            "src.main_app.decorators.auth_decorators.CurrentUserResolver.get_current_user", mock_deps.get_current_user
+            "src.main_app.decorators.auth_decorators.CurrentUserResolver.get_current_user",
+            mock_deps.get_current_user,
         )
 
         mock_deps.admin_load_user = MagicMock(return_value=MagicMock(username="admin", is_active_admin=True))
         monkeypatch.setattr(
-            "src.main_app.decorators.admin_decorators.CurrentUserResolver.get_current_user", mock_deps.admin_load_user
+            "src.main_app.decorators.admin_decorators.CurrentUserResolver.get_current_user",
+            mock_deps.admin_load_user,
         )
 
     def test_jobs_list_200(self, mock_p_client: FlaskClient) -> None:
