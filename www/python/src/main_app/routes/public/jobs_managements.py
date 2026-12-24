@@ -55,13 +55,14 @@ class JobsManagements:
         )
         self.user = CurrentUserResolver.get_current_user()
 
-    def can_manage_job(self, job: JobRecord, user: Any) -> bool:
+    def can_manage_job(self, job_username: str, user: Any) -> bool:
         """Check if the current user can manage (cancel/delete) a job."""
         if not user:
             return False
+
         if getattr(user, "is_active_admin", False):
             return True
-        job_username = job.username
+
         if job_username and job_username == user.username:
             return True
         return False
@@ -132,7 +133,7 @@ class JobsManagements:
                 redirect_endpoint="jobs_list",
             )
 
-        if not self.can_manage_job(job, self.user):
+        if not self.can_manage_job(job.username, self.user):
             return JobsManagementsResult(
                 messages=[("You don't have permission to cancel this job.", "danger")],
                 redirect_endpoint="job_detail",
@@ -172,7 +173,7 @@ class JobsManagements:
                 redirect_endpoint="jobs_list",
             )
 
-        if not self.can_manage_job(job, self.user):
+        if not self.can_manage_job(job.username, self.user):
             return JobsManagementsResult(
                 messages=[("You don't have permission to delete this job.", "danger")],
                 redirect_endpoint="job_detail",
@@ -214,7 +215,7 @@ class JobsManagements:
                 job_id=job_id,
             )
 
-        if not self.can_manage_job(job, self.user):
+        if not self.can_manage_job(job.username, self.user):
             return JobsManagementsResult(
                 messages=[("You don't have permission to change job stats.", "danger")],
                 redirect_endpoint="job_detail",
