@@ -7,7 +7,7 @@ stubbed to avoid network access and thread complexity.
 
 from __future__ import annotations
 
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock
 
 import pytest
 from flask.app import Flask
@@ -18,6 +18,9 @@ from src.main_app.database.services import (
     UsersDbService,
     UserTokenDbService,
 )
+
+VALID_JOB_TYPE = "fixref"
+ANOTHER_VALID_JOB_TYPE = "create_redirects"
 
 
 @pytest.fixture
@@ -43,10 +46,6 @@ def _unwrap_delete_job(mock_app: Flask):
         mock_app.view_functions[endpoint] = original
 
 
-VALID_JOB_TYPE = "fixref"
-ANOTHER_VALID_JOB_TYPE = "create_redirects"
-
-
 @pytest.fixture(autouse=True)
 def _clean_db(mock_app: Flask):
     """Clean all tables after each test to prevent state leaking."""
@@ -58,6 +57,44 @@ def _clean_db(mock_app: Flask):
         with db.engine.begin() as conn:
             for table in reversed(meta.sorted_tables):
                 conn.execute(table.delete())
+
+
+@pytest.fixture
+def mock_load_auth_payload(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    """Patch RequestContextHelper.load_auth_payload with a reusable mock."""
+    _mock = MagicMock(return_value={"id": 1, "username": "JobUser"})
+    monkeypatch.setattr("src.main_app.routes.public.jobs_managements.RequestContextHelper.load_auth_payload", _mock)
+    return _mock
+
+
+@pytest.fixture
+def mock_job_starter(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    """Patch JobStarter.start with a reusable mock."""
+    _mock = MagicMock(return_value=1)
+    monkeypatch.setattr("src.main_app.routes.public.jobs_managements.JobStarter.start", _mock)
+    return _mock
+
+
+@pytest.fixture
+def mock_job_canceller(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    """Patch JobCanceller.cancel with a reusable mock."""
+    _mock = MagicMock(return_value=True)
+    monkeypatch.setattr("src.main_app.routes.public.jobs_managements.JobCanceller.cancel", _mock)
+    return _mock
+
+
+@pytest.fixture
+def mock_flash(monkeypatch: pytest.MonkeyPatch) -> Mock:
+    """Patch Flask flash in both the shared jobs view and the base helper.
+
+    ``_flash_all`` is defined in ``base_helper`` and imports ``flash``
+    directly from Flask there, so we must patch both locations to
+    capture every flash call.
+    """
+    _mock = Mock()
+    monkeypatch.setattr("src.main_app.routes.public.shared_jobs_view.flash", _mock)
+    monkeypatch.setattr("src.main_app.routes.base_helper.flash", _mock)
+    return _mock
 
 
 def _seed_user(sqlite_db_session, mock_app, username="JobUser", *, can_run_bg_jobs=False) -> int:
@@ -184,78 +221,65 @@ class TestStartJob(TestSetup):
         resp = test_client.post("/jobs/nonexistent_type/start")
         assert resp.status_code == 404
 
-    def test_start_creates_job_and_redirects(self, mock_app, test_client):
+    def test_start_creates_job_and_redirects(
+        self,
+        mock_app,
+        test_client,
+        mock_load_auth_payload,
+        mock_job_starter,
+    ):
         """Starting a valid job should create a DB record and redirect."""
         uid = _seed_user(self.sqlite_db_session, mock_app, can_run_bg_jobs=True)
         _login_user(test_client, uid)
+        mock_load_auth_payload.return_value = {"id": uid, "username": "JobUser"}
 
-        with (
-            patch(
-                "src.main_app.routes.public.shared_jobs_routes.RequestContextHelper.load_auth_payload",
-                return_value={"id": uid, "username": "JobUser"},
-            ),
-            patch(
-                "src.main_app.routes.public.shared_jobs_routes.JobStarter.start",
-                return_value=1,
-            ),
-        ):
-            resp = test_client.post(
-                f"/jobs/{VALID_JOB_TYPE}/start",
-                follow_redirects=False,
-            )
+        resp = test_client.post(
+            f"/jobs/{VALID_JOB_TYPE}/start",
+            follow_redirects=False,
+        )
 
         assert resp.status_code == 302
+        mock_job_starter.assert_called_once()
 
-    def test_start_creates_job(self, mock_app, test_client):
+    def test_start_creates_job(
+        self,
+        mock_app,
+        test_client,
+        mock_load_auth_payload,
+        mock_job_starter,
+    ):
         """Starting a job with args should succeed."""
         uid = _seed_user(self.sqlite_db_session, mock_app, can_run_bg_jobs=True)
         _login_user(test_client, uid)
+        mock_load_auth_payload.return_value = {"id": uid, "username": "JobUser"}
 
-        with (
-            patch(
-                "src.main_app.routes.public.shared_jobs_routes.RequestContextHelper.load_auth_payload",
-                return_value={"id": uid, "username": "JobUser"},
-            ),
-            patch(
-                "src.main_app.routes.public.shared_jobs_routes.JobStarter.start",
-                return_value=1,
-            ),
-        ):
-            resp = test_client.post(
-                f"/jobs/{VALID_JOB_TYPE}/start",
-                data={"key": "value"},
-                follow_redirects=False,
-            )
+        resp = test_client.post(
+            f"/jobs/{VALID_JOB_TYPE}/start",
+            data={"key": "value"},
+            follow_redirects=False,
+        )
 
         assert resp.status_code == 302
+        mock_job_starter.assert_called_once()
 
-    def test_start_duplicate_job_flashes_warning(self, mock_app, test_client, monkeypatch):
+    def test_start_duplicate_job_flashes_warning(
+        self,
+        mock_app,
+        test_client,
+        mock_flash,
+        mock_load_auth_payload,
+        mock_job_starter,
+    ):
         """Starting a duplicate job should flash a warning and redirect."""
-
-        mock_flash = Mock()
-        # monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.flash", mock_flash)
-
         uid = _seed_user(self.sqlite_db_session, mock_app, can_run_bg_jobs=True)
         _login_user(test_client, uid)
+        mock_load_auth_payload.return_value = {"id": uid, "username": "JobUser"}
+        mock_job_starter.side_effect = DuplicateRecordError("A job of type 'fixref' is already active")
 
-        with (
-            patch(
-                "src.main_app.routes.public.shared_jobs_routes.flash",
-                mock_flash,
-            ),
-            patch(
-                "src.main_app.routes.public.shared_jobs_routes.RequestContextHelper.load_auth_payload",
-                return_value={"id": uid, "username": "JobUser"},
-            ),
-            patch(
-                "src.main_app.routes.public.shared_jobs_routes.JobStarter.start",
-                side_effect=DuplicateRecordError("A job of type 'fixref' is already active"),
-            ),
-        ):
-            _resp = test_client.post(
-                f"/jobs/{VALID_JOB_TYPE}/start",
-                follow_redirects=True,
-            )
+        _resp = test_client.post(
+            f"/jobs/{VALID_JOB_TYPE}/start",
+            follow_redirects=False,
+        )
 
         mock_flash.assert_called_with(
             "A job of this type is already running. Please wait for it to complete.", "warning"
@@ -291,28 +315,22 @@ class TestCancelJob(TestSetup):
         )
         assert resp.status_code == 302
 
-    def test_cancel_own_job(self, mock_app, test_client):
+    def test_cancel_own_job(self, mock_app, test_client, mock_job_canceller):
         """Job owner should be able to cancel their own job."""
         owner_uid = _seed_user(self.sqlite_db_session, mock_app, username="Owner")
         _login_user(test_client, owner_uid, username="Owner")
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE, username="Owner")
 
-        with patch(
-            "src.main_app.routes.public.shared_jobs_routes.JobCanceller.cancel",
-            return_value=True,
-        ):
-            resp = test_client.post(
-                f"/jobs/{VALID_JOB_TYPE}/{job_id}/cancel",
-                follow_redirects=True,
-            )
+        resp = test_client.post(
+            f"/jobs/{VALID_JOB_TYPE}/{job_id}/cancel",
+            follow_redirects=True,
+        )
 
         assert resp.status_code == 200
+        mock_job_canceller.assert_called_once()
 
-    def test_cancel_other_user_job_blocked(self, mock_app, test_client, monkeypatch):
+    def test_cancel_other_user_job_blocked(self, mock_app, test_client, mock_flash):
         """Non-owner, non-admin should not be able to cancel another user's job."""
-        mock_flash = Mock()
-        monkeypatch.setattr("src.main_app.routes.public.shared_jobs_routes.flash", mock_flash)
-
         _seed_user(self.sqlite_db_session, mock_app, username="Owner")
         other_uid = _seed_user(self.sqlite_db_session, mock_app, username="Other")
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE, username="Owner")
@@ -325,7 +343,7 @@ class TestCancelJob(TestSetup):
         assert resp.status_code == 200
         mock_flash.assert_called_once_with("You don't have permission to cancel this job.", "danger")
 
-    def test_admin_can_cancel_any_job(self, mock_app, test_client):
+    def test_admin_can_cancel_any_job(self, mock_app, test_client, mock_job_canceller):
         """An admin (admin) should be able to cancel any job."""
         _seed_user(self.sqlite_db_session, mock_app, username="Owner")
         admin_uid = _seed_user(self.sqlite_db_session, mock_app, username="AdminCancel")
@@ -335,16 +353,13 @@ class TestCancelJob(TestSetup):
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE, username="Owner")
         _login_user(test_client, admin_uid, username="AdminCancel")
 
-        with patch(
-            "src.main_app.routes.public.shared_jobs_routes.JobCanceller.cancel",
-            return_value=True,
-        ):
-            resp = test_client.post(
-                f"/jobs/{VALID_JOB_TYPE}/{job_id}/cancel",
-                follow_redirects=True,
-            )
+        resp = test_client.post(
+            f"/jobs/{VALID_JOB_TYPE}/{job_id}/cancel",
+            follow_redirects=True,
+        )
 
         assert resp.status_code == 200
+        mock_job_canceller.assert_called_once()
 
 
 @pytest.mark.usefixtures("mock_app", "_unwrap_delete_job")
@@ -358,20 +373,17 @@ class TestDeleteJob(TestSetup):
         resp = test_client.post("/jobs/nonexistent/1/delete")
         assert resp.status_code == 404
 
-    def test_delete_own_job(self, mock_app, test_client):
+    def test_delete_own_job(self, mock_app, test_client, mock_job_canceller):
         """Job owner should be able to delete their own job."""
+        mock_job_canceller.return_value = False
         owner_uid = _seed_user(self.sqlite_db_session, mock_app, username="Owner")
         _login_user(test_client, owner_uid, username="Owner")
         job_id = self._seed_job(mock_app, VALID_JOB_TYPE, username="Owner")
 
-        with patch(
-            "src.main_app.routes.public.shared_jobs_routes.JobCanceller.cancel",
-            return_value=False,
-        ):
-            resp = test_client.post(
-                f"/jobs/{VALID_JOB_TYPE}/{job_id}/delete",
-                follow_redirects=True,
-            )
+        resp = test_client.post(
+            f"/jobs/{VALID_JOB_TYPE}/{job_id}/delete",
+            follow_redirects=True,
+        )
 
         assert resp.status_code == 200
 
@@ -379,19 +391,16 @@ class TestDeleteJob(TestSetup):
             with pytest.raises(LookupError):
                 self.jobs_service.get_job(job_id, VALID_JOB_TYPE)
 
-    def test_delete_nonexistent_job(self, mock_app, test_client):
+    def test_delete_nonexistent_job(self, mock_app, test_client, mock_job_canceller):
         """Deleting a non-existent job should not error."""
+        mock_job_canceller.return_value = False
         uid = _seed_user(self.sqlite_db_session, mock_app)
         _login_user(test_client, uid)
 
-        with patch(
-            "src.main_app.routes.public.shared_jobs_routes.JobCanceller.cancel",
-            return_value=False,
-        ):
-            resp = test_client.post(
-                f"/jobs/{VALID_JOB_TYPE}/99999/delete",
-                follow_redirects=True,
-            )
+        resp = test_client.post(
+            f"/jobs/{VALID_JOB_TYPE}/99999/delete",
+            follow_redirects=True,
+        )
 
         assert resp.status_code == 200
 
@@ -428,7 +437,6 @@ class TestJobsRouteIntegration(TestSetup):
 
     def test_multiple_jobs_listed_by_type(self, mock_app, test_client):
         """Multiple jobs of the same type should all appear in the list."""
-
         _seed_user(self.sqlite_db_session, mock_app)
         with mock_app.app_context():
             job1 = self.jobs_service.create_job(VALID_JOB_TYPE, "JobUser")
@@ -447,9 +455,9 @@ class TestJobsRouteIntegration(TestSetup):
         assert len(all_jobs) == 3
 
     @pytest.mark.usefixtures("_unwrap_delete_job")
-    def test_delete_then_list_shows_remaining(self, mock_app, test_client):
+    def test_delete_then_list_shows_remaining(self, mock_app, test_client, mock_job_canceller):
         """After deleting one job, the list should show remaining jobs."""
-
+        mock_job_canceller.return_value = False
         owner_uid = _seed_user(self.sqlite_db_session, mock_app, username="Owner")
         _login_user(test_client, owner_uid, username="Owner")
 
@@ -461,14 +469,10 @@ class TestJobsRouteIntegration(TestSetup):
             job1_id = job1.id
             job2_id = job2.id
 
-        with patch(
-            "src.main_app.routes.public.shared_jobs_routes.JobCanceller.cancel",
-            return_value=False,
-        ):
-            test_client.post(
-                f"/jobs/{VALID_JOB_TYPE}/{job1_id}/delete",
-                follow_redirects=True,
-            )
+        test_client.post(
+            f"/jobs/{VALID_JOB_TYPE}/{job1_id}/delete",
+            follow_redirects=True,
+        )
 
         with mock_app.app_context():
             remaining = self.jobs_service.list_jobs(limit=100, job_type=VALID_JOB_TYPE)

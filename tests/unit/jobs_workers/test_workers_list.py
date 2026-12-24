@@ -13,11 +13,11 @@ class TestJobData:
             job_name="Test Job",
             job_class=lambda: None,
             job_list_template="test/list.html",
+            job_details_template="x.html",
         )
         assert jd.job_type == "test"
         assert jd.job_name == "Test Job"
         assert jd.job_list_template == "test/list.html"
-        assert jd.job_details_template == "jobs_templates/_help_templates/shared_details.html"
 
     def test_custom_details_template(self):
         jd = JobData(
@@ -28,15 +28,6 @@ class TestJobData:
             job_details_template="custom/details.html",
         )
         assert jd.job_details_template == "custom/details.html"
-
-    def test_default_details_template(self):
-        jd = JobData(
-            job_type="x",
-            job_name="X",
-            job_class=lambda: None,
-            job_list_template="x.html",
-        )
-        assert "shared_details" in jd.job_details_template
 
 
 class TestJobsData:
